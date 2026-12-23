@@ -4,7 +4,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { bandy, baner, herb, historia, napisLodz, napisStadion, szyld, tablice, telebim } from './napisy';
 
 export interface Trasa { brama: string; p: [number, number, number][]; rzad?: number }
-export interface Opisy { lampy: [number, number][]; tablice: string[]; siatka: [number, number]; trasy: Record<string, Trasa> }
+export interface Opisy { lampy: [number, number][]; sektory: string[]; tablice: string[]; siatka: [number, number]; trasy: Record<string, Trasa> }
 
 /** wspólne uniformy materiałów: kierunek słońca (prześwit membrany), noc, pokaz świateł, wysokość budowy (etap 2022) */
 export const U = { uSun: { value: new THREE.Vector3() }, uSunColor: { value: new THREE.Color() }, uNoc: { value: 0 }, uCzas: { value: 0 }, uPokaz: { value: 0 }, uBudowa: { value: 100 }, tBeton: { value: null as THREE.Texture | null }, tTrawa: { value: null as THREE.Texture | null }, uLampy: { value: [] as THREE.Vector2[] } };

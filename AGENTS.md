@@ -10,7 +10,8 @@ Zanim zaczniesz: `~/Documents/GitHub/gamedev-kb/AGENTS.md`.
 - Wnętrza, wejścia, ogrodzenie i trasy: `tools/wnetrza.py`. Materiały `Wn_*` świecą same (emisja razy krótkie AO), nie przyjmują światła słońca. Materiał `Kolizja` jest niewidoczny.
 - Oprawy nocne poza jupiterami: funkcja `lampy()` w `src/stadion.ts` (analityczne linie opraw wzdłuż niecki, bez lamp three.js). Pomieszczenia promenady: lista `POKOJE`, a otwory w ścianie wynikają z niej (`otwory()`, `mur()`).
 - Teren wokół stadionu: `tools/strefa.py` (maska nawierzchni, miejsca parkingowe, auta, mur, słup, krawężniki). Używają go oba buildery: `build_otoczenie.py` zapisuje maskę i auta, `build_stadion.py` geometrię, więc po zmianie uruchom oba.
-- Test: `npm run build && node tools/test.mjs && node tools/trasy.mjs` (drugi sprawdza drożność każdej trasy; uruchom po każdej zmianie geometrii).
+- Test: `npm run build && node tools/test.mjs && node tools/trasy.mjs && node tools/wybor.mjs` (drugi sprawdza drożność każdej trasy; uruchom po każdej zmianie geometrii).
+- Krzesełka: liczba, numery i układ rzędów tylko z `tools/miejsca.txt` (plan miejsc klubu); położenie liczy `tools/miejsca.py`, razem z przejściami w łukach.
 - Każdy wymiar ma wpis z pewnością w `docs/pomiary.md`; zmyślone elementy oznaczaj.
 - Oprawa: `src/oprawa.ts` (barwy kartonów, płachta), rysunek sektorówki `tools/build_sektorowka.py`.
 - `compileAsync` tylko pod `postfx.sceneTarget`; grunt ma otwór pod murawą, nie zasłaniaj go inną płaszczyzną na tej samej wysokości.

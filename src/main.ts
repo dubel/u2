@@ -4,12 +4,13 @@ import { AdaptiveScale } from './quality';
 import { GpuTimer } from './gpuTimer';
 import { Swiatlo, type Pora } from './swiatlo';
 import { U, wczytajStadion, type Opisy } from './stadion';
-import { Krzesla, STRONY, wczytajMiejsca } from './krzesla';
+import { Krzesla, wczytajMiejsca } from './krzesla';
 import { Kibice } from './kibice';
 import { Oprawa } from './oprawa';
 import { wczytajOtoczenie } from './otoczenie';
 import { Kamera, type Tryb } from './kamera';
 import { BTN } from './gamepad';
+import { Wybor } from './wybor';
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!, $$ = <T extends HTMLElement>(s: string) => [...document.querySelectorAll<T>(s)];
 const Q = new URLSearchParams(location.search), canvas = $<HTMLCanvasElement>('#scena');
@@ -33,7 +34,7 @@ async function start() {
   const krzesla = new Krzesla(miejsca), kibice = new Kibice(), oprawa = new Oprawa(), swiatlo = new Swiatlo(scene, renderer); scene.add(stadion.root, krzesla.grupa, otoczenie.grupa, kibice.mesh, oprawa.grupa); kibice.mesh.visible = false; scene.updateMatrixWorld(true);
   U.uLampy.value = lampy; const kam = new Kamera(camera, canvas, stadion.kolizje); kam.sciemnij = (v) => { $('#kurtyna').style.opacity = String(v); };
   let pokaz = false, zOprawa = false, pelny = true, budowa: number | null = null;
-  const przyciski = () => { $$('[data-tryb]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tryb === kam.tryb))); $$('[data-pora]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pora === swiatlo.pora))); $('[data-prz=kibice]').setAttribute('aria-pressed', String(kibice.mesh.visible)); $('[data-prz=pokaz]').setAttribute('aria-pressed', String(pokaz)); $('[data-prz=oprawa]').setAttribute('aria-pressed', String(zOprawa)); $('[data-etap]').textContent = pelny ? 'Etap 2015' : 'Zbuduj resztę'; };
+  const przyciski = () => { $$('[data-tryb]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tryb === kam.tryb && kam.tryb !== 'miejsce'))); $$('[data-pora]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pora === swiatlo.pora))); $('[data-prz=kibice]').setAttribute('aria-pressed', String(kibice.mesh.visible)); $('[data-prz=pokaz]').setAttribute('aria-pressed', String(pokaz)); $('[data-prz=oprawa]').setAttribute('aria-pressed', String(zOprawa)); $('[data-etap]').textContent = pelny ? 'Etap 2015' : 'Zbuduj resztę'; };
   function pora(p: Pora) {
     swiatlo.ustaw(p); const noc = p === 'noc'; U.uNoc.value = noc ? 1 : 0; U.uSun.value.copy(swiatlo.slonce.position).normalize(); U.uSunColor.value.copy(swiatlo.slonce.color).multiplyScalar(swiatlo.slonce.intensity);
     otoczenie.ustaw(noc, new THREE.Color(noc ? 0x0d1424 : p === 'zachod' ? 0x8a7d8c : 0x9fb6cc).multiplyScalar(noc ? 1.2 : 1.15)); postfx.setBeams(swiatlo.beams()); postfx.haze = noc ? .00026 : 0; postfx.bloom = noc ? .55 : p === 'zachod' ? .22 : .08;
@@ -51,8 +52,10 @@ async function start() {
     if (kibice.gotowe) kibice.etap(p); swiatlo.odswiezCienie(); przyciski();
   }
   const bezLudzi = (on: boolean) => { if (!on && zOprawa) { void zOprawy(false); oprawa.natychmiast(); } void tlum(on); };
-  function usiadz(i: number) { const d = miejsca.poz, k = i * 4, y = d[k + 2] + 1.22, a = d[k + 3], p = new THREE.Vector3(d[k] + Math.sin(a) * .1, y, -d[k + 1] + Math.cos(a) * .1); camera.fov = 66; camera.updateProjectionMatrix(); kam.doPunktu(p, new THREE.Vector3(p.x * .12, 1, p.z * .25), 'miejsce'); podpowiedz(`Trybuna: ${STRONY[miejsca.dane[k + 1]]}, rząd ${miejsca.dane[k + 2] + 1}. Przeciągnij, żeby się rozejrzeć.`, 6000); }
-  const losowe = () => { let i = 0; do i = Math.floor(Math.random() * miejsca.n); while (miejsca.dane[i * 4 + 1] === 9 || (!pelny && miejsca.poz[i * 4] > 0) || (!pelny && ![3, 4, 5, 8].includes(miejsca.dane[i * 4 + 1]))); usiadz(i); };
+  function usiadz(i: number) { const d = miejsca.poz, k = i * 4, y = d[k + 2] + 1.22, a = d[k + 3], p = new THREE.Vector3(d[k] + Math.sin(a) * .1, y, -d[k + 1] + Math.cos(a) * .1); camera.fov = 66; camera.updateProjectionMatrix(); kam.doPunktu(p, new THREE.Vector3(p.x * .12, 1, p.z * .25), 'miejsce'); podpowiedz(`${wybor3d.nazwa(i)}. Przeciągnij, żeby się rozejrzeć.`, 6000); }
+  const dostepne = (i: number) => miejsca.dane[i * 4 + 1] !== 9 && (pelny || /^([AC]1|B\d|VIP|Lo|Pr)/.test(opisy.sektory[miejsca.bilet[i * 4]])), wybor3d = new Wybor(miejsca, opisy.sektory, dostepne, usiadz);
+  $('#wybierz').addEventListener('click', () => wybor3d.otworz());
+  const losowe = () => { let i = 0; do i = Math.floor(Math.random() * miejsca.n); while (!dostepne(i)); usiadz(i); };
   // trasy: od kołowrotu na krzesełko, strefa VIP, tunel
   const wybor = $<HTMLSelectElement>('#trasa'), V = (q: [number, number, number]) => new THREE.Vector3(q[0], q[2], -q[1]);
   for (const g of ['W1', 'W2', 'W3', 'W4', 'W5']) { const o = document.createElement('optgroup'); o.label = `Wejście ${g}`; for (const [k, t] of Object.entries(opisy.trasy)) if (t.brama === g) o.append(new Option(`Sektor ${k}`, k)); wybor.append(o); }
@@ -88,6 +91,6 @@ async function start() {
     swiatlo.niebo.material.uniforms.czas.value = zegar; stadion.tik(zegar, dt); krzesla.update(camera.position); if (kibice.mesh.visible) kibice.update(dt); if (oprawa.grupa.visible) oprawa.update(dt); kam.glebia(); camera.updateMatrixWorld(); renderer.info.reset(); gpu.begin(); postfx.render(); gpu.end();
   }
   requestAnimationFrame(klatka); $('#start').classList.add('gotowe'); otoczenie.doostrz(renderer).catch(() => {});   // bez sieci zostaje wersja 1024 px
-  if (import.meta.env.DEV || Q.has('debug')) Object.assign(window, { SK: { oprawa, zOprawy, THREE, scene, camera, kam, krzesla, kibice, swiatlo, stadion, U, pora, tlum, etap, usiadz, trasa, opisy, gpu, renderer, info: () => ({ calls: renderer.info.render.calls, tri: renderer.info.render.triangles }), widok: (p: number[], c: number[], f = 50) => { kam.ustaw('orbita'); kam.orbita.enabled = false; camera.fov = f; camera.updateProjectionMatrix(); camera.position.set(p[0], p[1], p[2]); kam.orbita.target.set(c[0], c[1], c[2]); camera.lookAt(c[0], c[1], c[2]); }, gotowe: true } });
+  if (import.meta.env.DEV || Q.has('debug')) Object.assign(window, { SK: { wybor3d, oprawa, zOprawy, THREE, scene, camera, kam, krzesla, kibice, swiatlo, stadion, U, pora, tlum, etap, usiadz, trasa, opisy, gpu, renderer, info: () => ({ calls: renderer.info.render.calls, tri: renderer.info.render.triangles }), widok: (p: number[], c: number[], f = 50) => { kam.ustaw('orbita'); kam.orbita.enabled = false; camera.fov = f; camera.updateProjectionMatrix(); camera.position.set(p[0], p[1], p[2]); kam.orbita.target.set(c[0], c[1], c[2]); camera.lookAt(c[0], c[1], c[2]); }, gotowe: true } });
 }
 start().catch((e) => { console.error(e); $('#etapw').textContent = 'Nie udało się uruchomić sceny 3D. Potrzebna jest przeglądarka z WebGL 2.'; });

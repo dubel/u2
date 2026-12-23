@@ -13,13 +13,19 @@
 <header><h1>Stadion Króla</h1><p id="gdzie">Łódź, al. Unii Lubelskiej 2</p></header>
 <nav id="panel" hidden aria-label="Sterowanie">
   <div class="grupa" role="group" aria-label="Kamera">
-    <button data-tryb="film">Film</button><button data-tryb="orbita">Z lotu</button><button data-tryb="spacer">Spacer</button><button data-tryb="miejsce">Losowe krzesełko</button>
+    <button data-tryb="film">Film</button><button data-tryb="orbita">Z lotu</button><button data-tryb="spacer">Spacer</button><button data-tryb="miejsce">Losowe krzesełko</button><button id="wybierz" aria-haspopup="dialog">Wybierz miejsce</button>
     <select id="trasa" aria-label="Spacer z przewodnikiem"><option value="">Przejdź od wejścia…</option></select></div>
   <div class="grupa" role="group" aria-label="Pora">
     <button data-pora="dzien">Dzień</button><button data-pora="zachod">Zachód</button><button data-pora="noc">Mecz nocą</button></div>
   <div class="grupa" role="group" aria-label="Scena">
     <button data-prz="kibice" aria-pressed="false">Kibice</button><button data-prz="oprawa" aria-pressed="false" title="Kartoniada i sektorówka z meczu otwarcia">Oprawa</button><button data-prz="pokaz" aria-pressed="false">Pokaz świateł</button><button data-etap="1">Etap 2015</button></div>
 </nav>
+<dialog id="wybor" aria-labelledby="wtytul">
+  <div class="wgora"><h2 id="wtytul">Wybierz miejsce</h2><button id="wcaly">Cały stadion</button><button id="wzamknij" aria-label="Zamknij">Zamknij</button></div>
+  <canvas id="plan" role="img" aria-label="Plan stadionu, wschodnia trybuna na górze. To samo można wybrać z list poniżej."></canvas>
+  <p id="wopis" role="status"></p>
+  <div class="wdol"><select id="wsektor" aria-label="Sektor"></select><select id="wrzad" aria-label="Rząd"></select><select id="wmiejsce" aria-label="Miejsce"></select><button id="widz">Usiądź tutaj</button></div>
+</dialog>
 <p id="podp" role="status"></p>
 <div id="start"><div><strong>Stadion Króla</strong><div id="pasek"><i></i></div><span id="etapw">Wczytuję model</span></div></div>
 <footer>© OpenStreetMap contributors · ortofotomapa GUGiK · ambientCG</footer>

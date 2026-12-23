@@ -2,12 +2,11 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { latka } from './stadion';
 
-export interface Miejsca { n: number; poz: Float32Array; dane: Uint8Array }   // x,y,z(sceny),yaw | barwa, strona, rząd, 0
+export interface Miejsca { n: number; poz: Float32Array; dane: Uint8Array; bilet: Uint8Array }   // x,y,z(sceny),yaw | barwa, strona, rząd modelu, barwa 2015 | sektor (255: ławka), rząd i miejsce z biletu, 0
 export async function wczytajMiejsca(): Promise<Miejsca> {
   const b = await (await fetch('assets/krzeselka.bin')).arrayBuffer(), n = new Uint32Array(b, 0, 1)[0];
-  return { n, poz: new Float32Array(b, 4, n * 4), dane: new Uint8Array(b, 4 + n * 16, n * 4) };
+  return { n, poz: new Float32Array(b, 4, n * 4), dane: new Uint8Array(b, 4 + n * 16, n * 4), bilet: new Uint8Array(b, 4 + n * 20, n * 4) };
 }
-export const STRONY = ['Wschodnia', 'łuk północno-wschodni', 'Północna', 'łuk północno-zachodni', 'Zachodnia', 'łuk południowo-zachodni', 'Południowa', 'łuk południowo-wschodni', 'Zachodnia, galeria VIP', 'ławka'];
 const zachod = (s: number) => s === 3 || s === 4 || s === 5 || s === 8 || s === 9;
 
 /** profil krzesełka: skorupa z podniesionym siedziskiem jak na zdjęciach */

@@ -1,7 +1,7 @@
 """
 Stadion Miejski im. Władysława Króla (ŁKS), stan od 2022. blender -b --python tools/build_stadion.py
 Układ: środek boiska, +Y oś boiska na północ (NW), +X na wschód (al. Unii), Z w górę, metry. Źródła wymiarów: docs/pomiary.md.
-Wynik: build/stadion.blend, build/stadion.raw.glb, public/assets/krzeselka.bin (float32 x,y,z,obrót + bajty: barwa, sektor, rząd).
+Wynik: build/stadion.blend, build/stadion.raw.glb, public/assets/krzeselka.bin (float32 x,y,z,obrót + bajty: barwa, strona, rząd, barwa 2015 | sektor, rząd i numer z biletu, 0).
 Klucze siatek: W_* = etap 2015 (trybuna zachodnia z łukami), N_* = etap 2022.
 """
 import math, os, sys, json, random
@@ -20,10 +20,10 @@ D_RING, D_PROM, Z_PROM = 26.4, 27.5, zr(10)        # oś słupów, krawędź pro
 D_MUR, D_RANT, Z_WD, Z_RING = 25.9, 27.0, 14.85, 17.0    # wieniec: lico od widowni, lico zewnętrzne, spód, wierzch
 RANT = lambda s: 28.9 if s == "S" else D_RANT      # na południu wieniec wysunięty na wspornikach
 FAS = 23.0                                         # elewacja parteru
-SEAT = 0.508
+SEAT = 0.557                                       # rozstaw krzesełek (plan miejsc klubu)
 AISLE = 1.5
-VOM_R, VOM_W, FLANK = (11, 15), 2.6, 1.0            # wejścia na widownię: rzędy wycięte, podłoga w poziomie promenady
-TUN, TUN_R = 4.0, 10                               # tunele narożne: półszerokość, rzędy nad nimi od 10.
+VOM_R, VOM_W, BLOK, BIEG = (11, 15), 2.6, 1.7, 2.95  # wejścia na widownię: rzędy wycięte, podłoga w poziomie promenady; nad nimi blok 6 krzesełek (do BLOK od osi) i dwa biegi (do BIEG)
+TUN, TUN_R = 3.4, 10                               # tunele narożne: półszerokość, rzędy nad nimi od 10.
 W_HALF = 50.4                                      # środkowa część trybuny zachodniej (budynek)
 
 # strony: punkt o odsunięciu d i współrzędnej wzdłuż u; "łuk" ma u = kąt
@@ -41,46 +41,55 @@ ORDER = ["E", "NE", "N", "NW", "W", "SW", "S", "SE"]
 LEN = {"E": CY, "W": CY, "N": CX, "S": CX}
 AIS = {"E": [-47, -28.2, -9.4, 9.4, 28.2, 47], "W": [-46.7, -28.5, -16.8, 16.8, 28.5, 46.7], "N": [-28.5, -9.5, 9.5, 14.9, 28.5], "S": [-28.5, -9.5, 9.5, 28.5]}
 VOM = {"E": [-47, -28.2, -9.4, 9.4, 28.2, 47], "W": [-46.7, -28.5, 28.5, 46.7], "N": [-28.5, -9.5, 9.5, 28.5], "S": [-28.5, -9.5, 9.5, 28.5]}
-WASKIE = {"E": [-37.6, -18.8, 0, 18.8, 37.6], "W": [-37.6, -22.6, 22.6, 37.6], "N": [-19, 0, 21.7], "S": [-19, 0, 19]}   # wąskie schodki w połowie sektora
-PREM, PREM_R, GAL_R = [-9.6, -2.9, 2.9, 9.6], 14, 17   # przejścia w sektorze premium, jego liczba rzędów, rzędy pod galerią VIP
+WASKIE = {"E": [-37.6, -18.8, 0, 18.8, 37.6], "W": [-37.6, 37.6], "N": [-19, 0], "S": [-19, 0, 19]}   # wąskie schodki między sektorami
+PREM, PREM_R, GAL_R = [-9.6, -2.9, 2.9, 9.6], 14, 19   # przejścia w sektorze premium, jego liczba rzędów, rzędy pod galerią lóż
+import wnetrza, miejsca
+UK = miejsca.Uklad(RC, TREAD, LEN, ORDER, {s: [(a, .3) for a in WASKIE[s]] + {"W": [(-16.8, .75), (16.8, .75)], "N": [(14.9, 1.2)]}.get(s, []) for s in LEN}, wnetrza.Budowa.kat_h4)
 
+def biegi(s, a):
+    """biegi nad wejściem: [(od, do)] względem osi"""
+    if s == "N" and a == 28.5: return [(-BIEG, -BLOK)]                                       # sektor gości: po stronie łuku krzesełka bez przerwy
+    if s == "W" and abs(a) == 46.7: z = math.copysign(1, a); return [tuple(sorted((-z * BLOK, -z * BIEG))), tuple(sorted((z * 3.95, z * 5.15)))]
+    return [(-BIEG, -BLOK), (BLOK, BIEG)]
 def intervals(s, r):
     """podział rzędu: [(typ, uL(R), uR(R))]; granice w łuku zależą od promienia (przejścia przy tunelu równoległe)"""
-    cuts = []                                      # (typ, środek, półszerokość)
+    cuts = []                                      # (typ, od, do)
     if s in LEN:
         L = LEN[s]
-        if s == "W" and r < PREM_R: cuts += [("aisle", a, .55) for a in PREM]
-        if s == "W" and r < 4: cuts = [c for c in cuts if abs(c[1]) > 3] + [("hole", 0, 2.9)]
-        for a in AIS[s]:
-            if a in VOM[s] and VOM_R[0] <= r <= VOM_R[1]:
-                cuts += [("vom", a, VOM_W / 2), ("aisle", a - VOM_W / 2 - FLANK / 2, FLANK / 2), ("aisle", a + VOM_W / 2 + FLANK / 2, FLANK / 2)]
-            elif a in VOM[s] and r > VOM_R[1]: cuts += [("aisle", a + sg * (VOM_W + FLANK) / 2, FLANK / 2) for sg in (-1, 1)]      # nad wejściem dwa biegi, między nimi blok krzesełek
-            else: cuts.append(("aisle", a, AISLE / 2 if not (a in VOM[s] and r == VOM_R[0] - 1) else VOM_W / 2 + FLANK))
-        cuts += [("aisle", a, .3) for a in WASKIE[s]]; cuts.sort(key=lambda c: c[1]); out = []; p = -L; c_ = lambda v: (lambda R, v=v: v)
-        for t, a, h in cuts:
-            if a - h > p + .02: out.append(("seat", c_(p), c_(a - h)))
-            out.append((t, c_(max(p, a - h)), c_(min(L, a + h)))); p = a + h
+        if s == "W" and 0 <= r < PREM_R: cuts += [("aisle", a - .55, a + .55) for a in PREM if r >= 4 or abs(a) > 3] + ([("hole", -2.9, 2.9)] if r < 4 else [])
+        if not (s == "S" and r == 28):              # najwyższy rząd południowej (D5) biegnie bez przejść
+            for a in AIS[s]:
+                if a in VOM[s] and VOM_R[0] <= r <= VOM_R[1]: k = "podest" if r == VOM_R[0] else "aisle"; cuts += [("vom", a - VOM_W / 2, a + VOM_W / 2), (k, a - BIEG, a - VOM_W / 2), (k, a + VOM_W / 2, a + BIEG)]
+                elif a in VOM[s] and r > VOM_R[1]: cuts += [("aisle", a + p, a + q) for p, q in biegi(s, a)]
+                else: cuts.append(("aisle", a - AISLE / 2, a + AISLE / 2))
+            cuts += [("aisle", a - .3, a + .3) for a in WASKIE[s]]
+        cuts.sort(key=lambda c: c[1]); out = []; p = -L; c_ = lambda v: (lambda R, v=v: v)
+        for t, a, b in cuts:
+            if a > p + .02: out.append(("seat", c_(p), c_(a)))
+            out.append((t, c_(max(p, a)), c_(min(L, b)))); p = b
         if p < L - .02: out.append(("seat", c_(p), c_(L)))
         return out
-    m = math.pi / 4
+    m = math.pi / 4; g = int(r >= VOM_R[0]); C = []
     lim = lambda t: (lambda R, t=t: m + math.copysign(math.asin(min(.70, abs(t) / R)), t))
-    z, e = (lambda R: 0.0), (lambda R: math.pi / 2)
-    def pol(L):                                     # wąskie schodki w połowie obu części łuku (od rzędu 10, niżej części są krótkie)
-        if r < TUN_R: return L
-        w = lambda t, d: (lambda R: t + d / R); o = []
-        for t, a, b in L:
-            c = math.pi / 9 if a is z else math.pi / 2 - math.pi / 9 if b is e else None
-            o += [(t, a, b)] if c is None else [(t, a, w(c, -.3)), ("aisle", w(c, -.3), w(c, .3)), (t, w(c, .3), b)]
-        return o
-    if r < TUN_R: return pol([("seat", z, lim(-TUN - 1.3)), ("aisle", lim(-TUN - 1.3), lim(-TUN)), ("hole", lim(-TUN), lim(TUN)), ("aisle", lim(TUN), lim(TUN + 1.3)), ("seat", lim(TUN + 1.3), e)])
-    if r == TUN_R: return pol([("seat", z, lim(-TUN - 1.3)), ("aisle", lim(-TUN - 1.3), lim(TUN + 1.3)), ("seat", lim(TUN + 1.3), e)])
-    if r <= VOM_R[1]: return pol([("seat", z, lim(-TUN - 1.3)), ("aisle", lim(-TUN - 1.3), lim(-TUN)), ("seat", lim(-TUN), lim(-1.42)), ("vom", lim(-1.42), lim(1.42)), ("seat", lim(1.42), lim(TUN)), ("aisle", lim(TUN), lim(TUN + 1.3)), ("seat", lim(TUN + 1.3), e)])
-    return pol([("seat", z, lim(-TUN - 1.3)), ("aisle", lim(-TUN - 1.3), lim(-TUN)), ("seat", lim(-TUN), lim(TUN)), ("aisle", lim(TUN), lim(TUN + 1.3)), ("seat", lim(TUN + 1.3), e)])
-import wnetrza; BWK = wnetrza.Budowa.kat_h4
+    kat = lambda a, d: (lambda R, a=a, d=d: a + d / R)
+    for k in (-1, 1):
+        if (s, k) in UK.beta:                       # przejście między łukiem i trybuną prostą, wyżej drugie, promieniste
+            a, c0 = UK.alfa[(s, k), g]; a, c0 = (a, c0) if k < 0 else (math.pi / 2 - a, -c0); C.append(("aisle", kat(a, c0 - .3), kat(a, c0 + .3)))
+            if g: b = UK.beta[s, k]; C.append(("aisle", kat(m + b, 0), kat(m + b, 1.2)) if k > 0 else ("aisle", kat(m - b, -1.2), kat(m - b, 0)))
+    if r < TUN_R: C += [("aisle", lim(-TUN - 1.0), lim(-TUN)), ("hole", lim(-TUN), lim(TUN)), ("aisle", lim(TUN), lim(TUN + 1.0))]
+    elif r == TUN_R: C.append(("aisle", lim(-TUN - 1.0), lim(TUN + 1.0)))
+    elif r <= VOM_R[1]:
+        C.append(("vom", lim(-1.42), lim(1.42)))
+        if r == VOM_R[0]: C += [("podest", lim(-BIEG), lim(-1.42)), ("podest", lim(1.42), lim(BIEG))]
+    C.sort(key=lambda c: c[1](RC + r * TREAD)); out = []; p = lambda R: 0.0
+    for c in C: out += [("seat", p, c[1]), c]; p = c[2]
+    return out + [("seat", p, lambda R: math.pi / 2)]
 def phase(s): K.phase = "W" if "W" in s else "N"
 def cut_west(s, u, r):
-    """zachód: premium do rzędu 14, dalej taras; reszta do rzędu 17, dalej galeria VIP"""
-    if s != "W" or abs(u) > W_HALF: return False
+    """zachód: premium do rzędu 14, dalej taras; reszta do rzędu 20, dalej galeria lóż; najniższego rzędu (-1) nie ma w premium"""
+    if s != "W": return False
+    if r < 0: return abs(u) < 16
+    if abs(u) > W_HALF: return False
     return r >= (PREM_R if abs(u) < 16 else GAL_R)
 
 # ---- krzesełka: barwy z ortofoto/zdjęć 2022 (napis ŁKS ŁÓDŹ na wschodniej, „chmury” czerwieni gdzie indziej)
@@ -91,8 +100,8 @@ GL = {"Ł": ["XXXX......", "XXXX......", "XXXX..XX..", "XXXXXXXX..", "XXXXXX....
       "Ó": [".....XXX..", "....XXX...", "..XXXXXX..", ".XXXXXXXX.", "XXXX..XXXX", "XXXX..XXXX", "XXXX..XXXX", "XXXX..XXXX", "XXXX..XXXX", "XXXX..XXXX", ".XXXXXXXX.", "..XXXXXX.."],
       "D": ["XXXXXXXX..", "XXXXXXXXX.", "XXXX..XXXX", "XXXX..XXXX", "XXXX..XXXX", "XXXX..XXXX", "XXXX..XXXX", "XXXX..XXXX", "XXXXXXXXX.", "XXXXXXXX.."],
       "Ź": [".....XXX...", "....XXX....", "XXXXXXXXXXX", "XXXXXXXXXXX", ".......XXXX", "......XXXX.", ".....XXXX..", "....XXXX...", "...XXXX....", "..XXXX.....", "XXXXXXXXXXX", "XXXXXXXXXXX"]}
-TEXT = [("Ł", 15.2, 16), ("K", 0, 16), ("S", -14.6, 16), ("Ł", 13.4, 2), ("Ó", 4.6, 2), ("D", -4.6, 2), ("Ź", -13.4, 2)]          # znak, środek (północ po lewej), dolny rząd
-TEXT15 = [("Ł", 38.2, 2), ("K", 32.2, 2), ("S", 23.4, 2), ("Ł", -23.0, 2), ("Ó", -31.6, 2), ("D", -37.2, 2), ("Ź", -42.9, 2)]    # zachodnia do przebudowy barw przed 2022
+TEXT = [("Ł", 15.2, 16), ("K", 0, 16), ("S", -15.5, 16), ("Ł", 13.4, 2), ("Ó", 4.6, 2), ("D", -4.6, 2), ("Ź", -13.4, 2)]          # znak, środek (północ po lewej), dolny rząd
+TEXT15 = [("Ł", 38.7, 2), ("K", 32.3, 2), ("S", 23.4, 2), ("Ł", -22.6, 2), ("Ó", -32.1, 2), ("D", -38.2, 2), ("Ź", -44.4, 2)]    # zachodnia do przebudowy barw przed 2022
 def litery(tekst, u, r, cien):
     """0 tło, 1 czerwone, 2 czarne"""
     def w(u, r):
@@ -117,33 +126,41 @@ def facing(m, pts, d):
 def rows():
     for s in ORDER:
         phase(s)
-        for r in range(ROWS):
-            d0, d1, z = r * TREAD, (r + 1) * TREAD, zr(r); zp = zr(r - 1) if r else z - .42
+        for r in range(-1 if s == "W" else 0, ROWS):
+            d0, d1, z = r * TREAD, (r + 1) * TREAD, zr(r); zp = zr(r - 1) if r > 0 else z - .42
             for t, L, Rr in intervals(s, r):
                 if t in ("hole", "vom"): continue
                 arc = s not in LEN; f = lambda d, k: (lambda R: L(R) * (1 - k) + Rr(R) * k)(RC + d if arc else 0)
                 ln = abs(f(d0, 1) - f(d0, 0)) * (RC + d0 if arc else 1); n = max(1, math.ceil(ln / (2.6 if arc else 3.2)))
-                m = "Beton" if t == "seat" else "Beton_Schody"
+                m = "Beton" if t == "seat" else "Beton_Schody"; pod = t == "podest"
                 for i in range(n):
                     a, b = i / n, (i + 1) / n
                     if cut_west(s, f(d0, (a + b) / 2), r): continue
                     A0, B0, A1, B1 = side_pt(s, d0, f(d0, a)), side_pt(s, d0, f(d0, b)), side_pt(s, d1, f(d1, a)), side_pt(s, d1, f(d1, b))
-                    iv = (A0[0] - A1[0], A0[1] - A1[1], 0); UP = (0, 0, 1); facing(m, [(*B0, z), (*A0, z), (*A1, z), (*B1, z)], UP); facing(m, [(*A0, zp), (*B0, zp), (*B0, z), (*A0, z)], iv)
+                    iv = (A0[0] - A1[0], A0[1] - A1[1], 0); UP = (0, 0, 1)
+                    if pod:                         # podest w poziomie wejścia, za nim stopnie do biegów
+                        D = [d0, d0 + .45, d0 + .66, d1]; H = [Z_PROM, (Z_PROM + z) / 2, z]
+                        for j in range(3):
+                            p, q, p1, q1 = side_pt(s, D[j], f(D[j], a)), side_pt(s, D[j], f(D[j], b)), side_pt(s, D[j + 1], f(D[j + 1], a)), side_pt(s, D[j + 1], f(D[j + 1], b)); facing(m, [(*p, H[j]), (*q, H[j]), (*q1, H[j]), (*p1, H[j])], UP)
+                            if j: facing(m, [(*p, H[j - 1]), (*q, H[j - 1]), (*q, H[j]), (*p, H[j])], iv)
+                        for e, h_ in ((0, 1), (1, 0)):
+                            p, p1, w = np.array(side_pt(s, d0, f(d0, e))), np.array(side_pt(s, D[2], f(D[2], e))), np.array(side_pt(s, d0, f(d0, h_))); facing(m, [(*p, Z_PROM), (*p1, Z_PROM), (*p1, z), (*p, z)], (*(w - p), 0))
+                        continue
+                    facing(m, [(*B0, z), (*A0, z), (*A1, z), (*B1, z)], UP); facing(m, [(*A0, zp), (*B0, zp), (*B0, z), (*A0, z)], iv)
                     nad = r == VOM_R[1] + 1 and s in LEN and min(abs(f(d0, .5) - c_) for c_ in VOM[s]) < .5       # nad wejściem: bez stopnia, inaczej wystaje przed nadproże
-                    if t == "aisle" and r and not nad:         # stopień pośredni w przejściu, żółta krawędź
+                    if t == "aisle" and r > 0 and not nad:         # stopień pośredni w przejściu, żółta krawędź
                         g = d0 - TREAD * .45; A, B = side_pt(s, g, f(g, a)), side_pt(s, g, f(g, b)); h = (z + zp) / 2
                         facing(m, [(*A, h), (*B, h), (*B0, h), (*A0, h)], UP); facing(m, [(*A, zp), (*B, zp), (*B, h), (*A, h)], iv)
                         e = d0 + .06; A2, B2 = side_pt(s, e, f(e, a)), side_pt(s, e, f(e, b)); facing("Zolty", [(*A0, z + .006), (*B0, z + .006), (*B2, z + .006), (*A2, z + .006)], UP)
-                if t != "seat": continue
-                ds = d0 + .48; ua, ub = f(ds, 0), f(ds, 1); W = abs(ub - ua) * (RC + ds if arc else 1) - .14; c = int(W / SEAT)
-                for i in range(c):
-                    u = ua + (ub - ua) * (.5 + (i - (c - 1) / 2) * SEAT / (W + .14))
-                    if cut_west(s, u, r) or (s == "N" and 13.9 < u < 15.9): continue
-                    x, y = side_pt(s, ds, u); nx, ny = inward(s, ds, u)
-                    k = color(s, u, r, x, y)
-                    if s == "NW" and abs(u - BWK(RC + ds)) * (RC + ds) < .3: continue      # szyba między A1 i sektorem gości
-                    seats.append((x, y, z, math.atan2(nx, -ny), k, ORDER.index(s), r, litery(TEXT15, u, r, False) if s == "W" and abs(u) >= 16 else k))
 rows()
+K.phase = "W"
+for s in ("NW", "SW"):                              # 30. rząd łuków z 2015 r. na podwyższeniu pod wieńcem
+    for i in range(16):
+        a, b = math.pi / 32 * i, math.pi / 32 * (i + 1); z = zr(ROWS - 1); A, B, C, D = side_pt(s, REAR, a), side_pt(s, REAR, b), side_pt(s, D_MUR, b), side_pt(s, D_MUR, a); facing("Beton", [(*A, z + .35), (*B, z + .35), (*C, z + .35), (*D, z + .35)], (0, 0, 1)); facing("Beton", [(*A, z), (*B, z), (*B, z + .35), (*A, z + .35)], (A[0] - D[0], A[1] - D[1], 0))
+for s, u, r, sek, rz, nr in UK.miejsca():
+    d = UK.ds(r); x, y = side_pt(s, d, u); nx, ny = inward(s, d, u); k = color(s, u, r, x, y); z = zr(r) if r < ROWS else zr(ROWS - 1) + .35
+    if cut_west(s, u, r): raise SystemExit(f"krzesełko poza trybuną: {sek} {rz}/{nr}")
+    seats.append((x, y, z, math.atan2(nx, -ny), k, ORDER.index(s), max(0, r), litery(TEXT15, u, r, False) if s == "W" and abs(u) >= 16 else k, sek, rz, nr))
 
 def strip(m, s, d0, z0, d1, z1, u0=None, u1=None, size=3.2, flip=False, n=None):
     """pas wzdłuż strony między (d0,z0) a (d1,z1)"""
@@ -161,7 +178,7 @@ def rail(s, d, z, u0=None, u1=None, h=1.1, m="Porecz", posts=1.6, bars=3):
 
 # ---------------------------------------------------------------- konstrukcja pod trybuną, promenada
 import strefa
-BW = wnetrza.Budowa(K, side_pt, inward, zr, RC, TREAD, Z_PROM, ORDER, LEN, FX)
+BW = wnetrza.Budowa(K, side_pt, inward, zr, RC, TREAD, Z_PROM, ORDER, LEN, FX); BW.beta = UK.beta
 def przerwy(s, d, h=1.3, a=None, b=None):
     """przedziały strony poza wejściami na widownię (na wysokości d)"""
     c = VOM[s] if s in LEN else [math.pi / 4]; h = h if s in LEN else math.asin(h / (RC + d)); a, b = (a, b) if a is not None else ((-LEN[s], LEN[s]) if s in LEN else (0, math.pi / 2)); out = []
@@ -191,10 +208,12 @@ for s in ORDER:
     phase(s); arc = s not in LEN; spans = [(None, None)]
     if arc:                                         # tunel narożny przecina front, spód i ścianę parteru
         g = lambda d: math.asin(TUN / (RC + d)); m45 = math.pi / 4
-    fr = [(0, m45 - g(0)), (m45 + g(0), math.pi / 2)] if arc else ([(-CY, -2.9), (2.9, CY)] if s == "W" else [(None, None)])
+    fr = [(0, m45 - g(0)), (m45 + g(0), math.pi / 2)] if arc else ([(-CY, -16), (-16, -2.9), (2.9, 16), (16, CY)] if s == "W" else [(None, None)])
     for a, b in fr:
-        strip("Beton", s, 0, 0, 0, .55, a, b, flip=True); strip("Ciemny", s, .25, .55, .25, .95, a, b, flip=True); strip("Beton", s, 0, .95, 0, 1.36, a, b, flip=True)
-        rail(s, .05, 1.35, a, b, 1.0)
+        e, h = (-TREAD, zr(-1)) if s == "W" and max(abs(a), abs(b)) > 16 else (0, zr(0))      # zachodnia poza premium ma o jeden rząd więcej na dole
+        strip("Beton", s, e, 0, e, .55, a, b, flip=True); strip("Ciemny", s, e + .25, .55, e + .25, h - .4, a, b, flip=True); strip("Beton", s, e, h - .4, e, h + .01, a, b, flip=True)
+        rail(s, e + .05, h, a, b, 1.0)
+        for u in ((a, b) if e else ()): q = [(*side_pt(s, e, u), 0), (*side_pt(s, .3, u), 0), (*side_pt(s, .3, u), h), (*side_pt(s, e, u), h)]; K.poly("Beton", q); K.poly("Beton", q[::-1])
     W = s == "W"
     if arc:
         for a, b in ((0, m45 - g(17)), (m45 + g(17), math.pi / 2)):
@@ -273,7 +292,7 @@ for s in ORDER:
             for r in range(2, ROWS - 1, 3):
                 if (c in VOM[s] and VOM_R[0] - 1 <= r <= VOM_R[1] + 1) or cut_west(s, c, r + 1): continue
                 z = zr(r); z2 = zr(r + 1)
-                for u in ((c - (VOM_W + FLANK) / 2, c + (VOM_W + FLANK) / 2) if c in VOM[s] and r > VOM_R[1] else (c,)): p, q = side_pt(s, r * TREAD + .2, u), side_pt(s, r * TREAD + 1.0, u); K.tube("Porecz", [(*p, z), (*p, z + .95), (*q, z2 + .95), (*q, z2)], .025, 5)
+                for u in ([c + (p + q) / 2 for p, q in biegi(s, c)] if c in VOM[s] and r > VOM_R[1] else (c,)): p, q = side_pt(s, r * TREAD + .2, u), side_pt(s, r * TREAD + 1.0, u); K.tube("Porecz", [(*p, z), (*p, z + .95), (*q, z2 + .95), (*q, z2)], .025, 5)
     else:                                           # tunel narożny: ściany, strop, czoło
         BW.wejscie(s, 0)
         for sg in (-1, 1):
@@ -296,26 +315,37 @@ K.phase = "W"; X = lambda d: -FX - d
 def wbox(m, d0, d1, y0, y1, z0, z1, **k): K.box(m, X(d1), X(d0), y0, y1, z0, z1, **k)
 DT, ZT = PREM_R * TREAD, zr(PREM_R)                                                   # krawędź i poziom tarasu
 wbox("Beton", DT, 15.6, -16.0, 16.0, ZT - .5, ZT); wbox("Panel_Jasny", DT - .05, DT + .1, -16.0, 16.0, ZT, ZT + .95)
-Zg = 10.0
-wbox("Beton", 15.0, 20.0, -W_HALF, W_HALF, Zg - .55, Zg)                             # galeria VIP: 3 rzędy
-for r in range(3):
-    z = Zg + .34 * r; d = 15.4 + 1.05 * r; wbox("Beton", d, d + 1.05 if r < 2 else 20, -W_HALF, W_HALF, z - .34, z)
-    y = -W_HALF + .8
-    while y < W_HALF - .6:
-        if int((y + W_HALF) / 6.3) * 6.3 + 1.0 < y + W_HALF: seats.append((X(d + .55), y, z, math.pi / 2, 0, 8, r, 0))
-        y += .62
-K.box("Szklo_Balustrada", X(15.12), X(15.08), -W_HALF, W_HALF, Zg, Zg + 1.1); K.tube("Porecz", [(X(15.1), -W_HALF, Zg + 1.12), (X(15.1), W_HALF, Zg + 1.12)], .03, 5)
+Z3 = wnetrza.Z3; Dg, Sg = GAL_R * TREAD + .02, .75; Zg = Z3 - 3 * .34                    # galeria lóż: 4 rzędy po 5 miejsc przed każdą lożą, za nimi przejście w poziomie lóż
+wbox("Beton", Dg, 20.6, -W_HALF, W_HALF, Zg - .5, Zg); wbox("Beton", 15.0, Dg, -16, 16, Zg - .26, Zg)
+for r in range(4): d = Dg + Sg * r; wbox("Beton", d, d + Sg if r < 3 else 20.6, -W_HALF, W_HALF, Zg + .34 * r - .34, Zg + .34 * r)
+def galeria(d, y, z, sek, r, nr): seats.append((X(d), y, z, math.pi / 2, 0, 8, 0, 0, sek, r, nr))
+for k in range(1, 19):                               # numeracja od północy; środkowa, podwójna to loża prezydencka
+    c = (10.5 - k) * 4.2 if k < 10 else (8.5 - k) * 4.2; L = miejsca.PLAN[f"Loża {k}"]; w0 = (L[1][0][0] + L[1][-1][0] + L[1][-1][1] - 1) / 2
+    for r, C in L.items():
+        q = r - 1 - (len(L) - 4)                     # loża 10 ma dwa rzędy więcej, przed galerią
+        for w, n, nr in C:
+            for j in range(n): galeria(Dg + Sg * q + .42 if q >= 0 else 15.75 + .8 * (q + 1), c + (w + j - w0) * .56, Zg + .34 * max(0, q), f"Loża {k}", r, nr + j)
+for r, C in miejsca.PLAN["Prezydencka"].items():
+    y = -(16 * .48 + 3 * .2) / 2
+    for w, n, nr in C:
+        for j in range(n): galeria(Dg + Sg * (r - 1) + .42, y + .24, Zg + .34 * (r - 1), "Prezydencka", r, nr + j); y += .48
+        y += .2
+for a, b, d in ((-W_HALF, -16, Dg + .05), (-16, 16, 15.1), (16, W_HALF, Dg + .05)): K.box("Szklo_Balustrada", X(d + .02), X(d - .02), a, b, Zg, Zg + .95); K.tube("Porecz", [(X(d), a, Zg + .97), (X(d), b, Zg + .97)], .03, 5)
 wbox("Panel_Jasny", 17.6, 21.6, -W_HALF, W_HALF, 13.3, 14.35)                        # taras prasowy
-for y in np.arange(-34, 34.1, 5.6):
-    if abs(y) > 2:
-        for r in range(2): wbox("Panel_Jasny", 18.3 + 1.4 * r, 18.7 + 1.4 * r, y - 2.1, y + 2.1, 14.35 + .3 * r, 15.15 + .3 * r)
+for y in (-32.4, -26.8, -21.2, 21.2, 26.8, 32.4):
+    for r in range(2): wbox("Panel_Jasny", 18.3 + 1.4 * r, 18.7 + 1.4 * r, y - 2.1, y + 2.1, 14.35 + .3 * r, 15.15 + .3 * r)
+for i, (r, C) in enumerate(miejsca.PLAN["Prasa"].items()):                            # stanowiska prasowe: pulpit przed każdym ciągiem miejsc
+    for w, n, nr in C:
+        y = (w - 12.5) * SEAT; d, z = 17.85 + 1.15 * i, 14.35 + .15 * i; wbox("Panel_Jasny", d, d + .38, y - .3, y + (n - 1) * SEAT + .3, 14.35, z + .75)
+        if i: wbox("Panel_Jasny", d, min(21.6, d + 1.15), y - .3, y + (n - 1) * SEAT + .3, 14.35, z)
+        for j in range(n): galeria(d + .72, y + j * SEAT, z, "Prasa", r, nr + j)
 for sg in (-1, 1):                                                                    # kabiny (reżyserka, stanowisko dowodzenia)
     y0, y1 = sorted((sg * 38.2, sg * 50.4)); wbox("Panel", 16.6, 23.0, y0, y1, 14.35, 15.1); wbox("Szklo_Ciemne", 16.7, 23.0, y0 + .1, y1 - .1, 15.1, 17.0); wbox("Panel", 16.4, 23.2, y0 - .1, y1 + .1, 17.0, 17.5)
     for z0 in (zr(GAL_R - 1),):                            # ściana schodkowa przy łuku
         y = sg * W_HALF; q = [(X(GAL_R * TREAD), y, z0 - .5), (X(D_RANT), y, z0 - .5), (X(D_RANT), y, Z_RING), (X(D_MUR), y, Z_RING), (X(D_MUR - .1), y, zr(ROWS - 1) + 1), (X(GAL_R * TREAD), y, z0 + .9)]
         K.poly("Beton", q); K.poly("Beton", q[::-1])
     for y in (sg * 16.0,):
-        q = [(X(DT - .2), y, ZT - .4), (X(15.4), y, ZT - .4), (X(15.4), y, zr(GAL_R - 1) + 1), (X(DT - .2), y, ZT + .9)]; K.poly("Beton", q); K.poly("Beton", q[::-1])
+        q = [(X(DT - .2), y, ZT - .4), (X(GAL_R * TREAD), y, ZT - .4), (X(GAL_R * TREAD), y, zr(GAL_R - 1) + 1), (X(DT - .2), y, ZT + .9)]; K.poly("Beton", q); K.poly("Beton", q[::-1])
 for y in (-24, -5.8, 5.8, 24):                                                       # ekrany/klimatyzatory na tarasie
     if abs(y) > 10: wbox("Panel", 21.0, 22.4, y - 3.4, y + 3.4, 14.35, 16.8)
 # wyjście drużyn w osi
@@ -604,7 +634,7 @@ for c, w in ((21.8, 5.6), (-21.8, 5.6), (6.8, 1.6), (-6.8, 1.6)):               
     for a, b in zip(A[:-1], A[1:]): q = [(a[0], c - w, a[1]), (a[0], c + w, a[1]), (b[0], c + w, b[1]), (b[0], c - w, b[1])]; K.quad("Lawka", *q); K.quad("Lawka", *q[::-1])
     for y in (c - w, c + w): K.poly("Lawka", [(a, y, z) for a, z in A] + [(-39.6, y, 0)])
     n = int(2 * w / .62)
-    for i in range(n): seats.append((-40.2, c - w + .35 + i * .62, .06, math.pi / 2, 1, 9, 0, 1))
+    for i in range(n): seats.append((-40.2, c - w + .35 + i * .62, .06, math.pi / 2, 1, 9, 0, 1, "", 0, 0))
 
 # ---------------------------------------------------------------- maszty flagowe, latarnie na placu
 K.phase = "N"
@@ -618,9 +648,9 @@ for x, y in LAMP:
 home = [s for s in seats if s[5] != 9]
 print("KRZESELKA", len(home), "| zachód z łukami do osi:", sum(1 for s in home if s[0] < 0 and (s[5] in (4, 8))), {ORDER[i] if i < 8 else i: sum(1 for s in seats if s[5] == i) for i in range(10)})
 os.makedirs(ROOT + "/build", exist_ok=True); os.makedirs(ROOT + "/public/assets", exist_ok=True)
-a = np.array([s[:4] for s in seats], "<f4"); b = np.array([[s[4], s[5], s[6], s[7]] for s in seats], "u1")
-open(ROOT + "/public/assets/krzeselka.bin", "wb").write(np.array([len(seats)], "<u4").tobytes() + a.tobytes() + b.tobytes())
-json.dump({"led": LED, "lampy": LAMP, "krzeselka": len(home), "tablice": wnetrza.TABLICE, "siatka": [wnetrza.KOL, wnetrza.WIE], "trasy": BW.trasy()}, open(ROOT + "/public/assets/stadion.json", "w"))
+SEK = miejsca.SEKTORY; a = np.array([s[:4] for s in seats], "<f4"); b = np.array([[s[4], s[5], s[6], s[7]] for s in seats], "u1"); e = np.array([[SEK.index(s[8]) if s[8] else 255, s[9], s[10], 0] for s in seats], "u1")
+open(ROOT + "/public/assets/krzeselka.bin", "wb").write(np.array([len(seats)], "<u4").tobytes() + a.tobytes() + b.tobytes() + e.tobytes())
+json.dump({"led": LED, "lampy": LAMP, "krzeselka": len(home), "sektory": SEK, "tablice": wnetrza.TABLICE, "siatka": [wnetrza.KOL, wnetrza.WIE], "trasy": BW.trasy()}, open(ROOT + "/public/assets/stadion.json", "w"))
 ao = occlusion(K) if "--bez-ao" not in sys.argv else {k: np.ones(len(v)) for k, v in K.v.items()}
 bpy.ops.wm.read_factory_settings(use_empty=True); tris = 0
 for k in sorted(K.v):

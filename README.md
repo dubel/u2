@@ -12,6 +12,7 @@ npm run build            # dist/
 npm run model            # Blender: public/assets/stadion.glb, krzeselka.bin, stadion.json
 node tools/test.mjs      # test interakcji i czas GPU na dist/
 node tools/trasy.mjs     # drożność tras od kołowrotów do krzesełek
+node tools/wybor.mjs     # panel wyboru miejsca: plan, listy, telefon
 node tools/mruga.mjs zdjecia/m dzien   # mrugnięcia w filmie, klatka po klatce
 node tools/start.mjs 30 40             # czas startu dist/ przy 30 Mb/s i 40 ms
 ```

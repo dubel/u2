@@ -15,9 +15,13 @@ Punkt odniesienia 51.758950825 N, 19.426292 E; oś boiska obrócona o 130,88° o
 | Słupy nad wieńcem | oś 26,4 m od pierwszego rzędu, głowice ok. 19,5 m | te same dwa zdjęcia (19,0 i 20,0 m) | średnia (ok. 0,5 m) |
 | Stopy zastrzałów na prostych | 4,7 m do środka od krawędzi dachu | zdjęcie elewacji południowej | południe dobra, reszta przez analogię |
 | Widownia | 29 rzędów po 0,87 m; spadek 0,34 m do rzędu 11, wyżej 0,53 m; promień łuków 10 m | rzędy policzone na zdjęciu wschodu i północy; głębokość rzędu z ortofotomapy z poprawką na pochylenie | liczba wysoka, głębokość ok. 0,03 m, wysokości ok. 0,5 m |
-| Schody na widowni | nad wejściem dwa biegi z blokiem krzesełek pośrodku, w połowie sektora wąskie przejście | zdjęcia | proste wysoka, łuki i zachód przez analogię |
-| Krzesełka | 19 332 w modelu, 18 029 oficjalnie | rozstaw 0,508 m przyjęty, wycięte wejścia i schody | **nadmiar 7%**; nie znamy wszystkich miejsc bez krzesełek (np. platforma kamer na południu) |
-| Etap 2015 | ok. 5980 w modelu, 5700 oficjalnie | jak wyżej, trybuna zachodnia z galerią i oba łuki | nadmiar 5% |
+| Schody na widowni | nad wejściem blok 6 krzesełek i dwa biegi po 1,25 m, przed wejściem podest w rzędzie 12, między sektorami wąskie przejście | plan miejsc, zdjęcia | układ wysoka, szerokości z liczby miejsc |
+| Platformy bez krzesełek | wschód: rzędy 27–29 przy osi, północ przy granicy H2/H3, południe: rząd D5 na galerii | plan miejsc | wysoka |
+| Krzesełka | 18 115 w modelu (17 551 na widowni, 434 w lożach, 130 na prasie), 18 029 oficjalnie | plan miejsc ze sprzedaży biletów klubu (odczyt 23.12.2026, `tools/miejsca.txt`): sektor, rząd, numer | liczba i numeracja wysoka |
+| Rozstaw krzesełek | 0,557 m (30 miejsc na sektor 18,8 m); w łukach i między wejściami na zachodzie do 0,45 m | z liczby miejsc w rzędzie | średnia; ścisk w łukach wynika z naszego promienia narożnika, nie z planu |
+| Dodatkowy rząd z 2015 r. | zachodnia bez premium: o jeden rząd niżej; łuki zachodnie: o jeden wyżej | numeracja rzędów względem wejść w planie miejsc | układ wysoka, wysokości przyjęte |
+| Loże, prasa | 4 rzędy po 5 miejsc przed każdą lożą (loża 10: sześć), prezydencka 64, prasa 3 rzędy | plan miejsc | liczby wysoka, odsunięcie rzędów **przyjęte** |
+| Etap 2015 | 5463 miejsca w sektorach A1, B1–B4, C1, VIP, lożach i na prasie; 5700 oficjalnie | plan miejsc | układ z 2015 r. mógł być inny; w scenie na łukach widać też skrajne krzesełka D1 i H4 |
 | Napis ŁKS ŁÓDŹ na wschodniej | litery 10 rzędów, cień z czarnych krzesełek: jedno w prawo, rząd w dół; ŁKS rzędy 17–26, ŁÓDŹ 3–12 | zdjęcia z 2022 r., film | położenie dobre, pojedyncze krzesełka przybliżone |
 | Przeplatanka na pozostałych trybunach | dwa pełne rzędy 14 i 15, dalej rozkład losowy coraz rzadszy (rzędy 8–20) | zdjęcia | przybliżenie, nie krzesełko po krzesełku |
 | Elewacja zachodnia | podział szkła, „ŁÓDŹ”, pionowe pasy | zdjęcia | dobra |
@@ -29,6 +33,7 @@ Punkt odniesienia 51.758950825 N, 19.426292 E; oś boiska obrócona o 130,88° o
 | Wygrodzenie sektora H4: szkło na słupkach, krata od boiska, żółta furtka | wysokość 2,3–2,6 m | film z sektora gości 2024 | rodzaj wysoka, wymiary szacunek |
 | Biurowiec północny na słupach, trzon x −13…11 | parter 4,6 m | plan | układ wysoka, wysokość szacunek |
 | Stopy zastrzałów po bokach tuneli narożnych | (±57,65; ±77,9) ± 2,9 m od osi | plan, strona wschodnia | wschód wysoka, zachód przez symetrię |
+| Tunele narożne: szerokość | 6,8 m, schody obok po 1 m | wolny pas w planie miejsc (ok. 8,4 m) | średnia |
 | Tunele narożne: drzwi, hydranty, oprawy, brama, ogranicznik 3,8 m | | | **przyjęte** |
 | Sklep U2 ŁKS Store: miejsce, witryna, charakter wnętrza | łuk SE 5,5–28,5° | plan, zdjęcia prasowe | miejsce i front wysoka, rozstaw mebli przyjęty |
 | Parking P1: pojedyncze miejsca | 682 miejsca w danych, w scenie te na zachód od x = 45 | OpenStreetMap | wysoka |
