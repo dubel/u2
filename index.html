@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Stadion Króla w 3D</title>
+<meta name="description" content="Stadion Miejski im. Władysława Króla w Łodzi: rekonstrukcja 3D na podstawie ortofotomapy, danych OSM i zdjęć.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 8 8%22%3E%3Ccircle cx=%224%22 cy=%224%22 r=%224%22 fill=%22%23d5152c%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/src/styl.css">
+</head>
+<body>
+<canvas id="scena" aria-label="Model 3D stadionu"></canvas><div id="kurtyna"></div>
+<header><h1>Stadion Króla</h1><p id="gdzie">Łódź, al. Unii Lubelskiej 2</p></header>
+<nav id="panel" hidden aria-label="Sterowanie">
+  <div class="grupa" role="group" aria-label="Kamera">
+    <button data-tryb="film">Film</button><button data-tryb="orbita">Z lotu</button><button data-tryb="spacer">Spacer</button><button data-tryb="miejsce">Losowe krzesełko</button></div>
+  <div class="grupa" role="group" aria-label="Pora">
+    <button data-pora="dzien">Dzień</button><button data-pora="zachod">Zachód</button><button data-pora="noc">Mecz nocą</button></div>
+  <div class="grupa" role="group" aria-label="Scena">
+    <button data-prz="kibice" aria-pressed="false">Kibice</button><button data-prz="pokaz" aria-pressed="false">Pokaz świateł</button><button data-etap="1">Etap 2015</button></div>
+</nav>
+<p id="podp" role="status"></p>
+<div id="start"><div><strong>Stadion Króla</strong><div id="pasek"><i></i></div><span id="etapw">Wczytuję model</span></div></div>
+<footer>© OpenStreetMap contributors · ortofotomapa GUGiK · ambientCG</footer>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

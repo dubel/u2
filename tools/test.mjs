@@ -1,0 +1,18 @@
+// Test interakcji na zbudowanej wersji (npm run build): film, widok z krzesełka, spacer z kolizją, budowa etapu, GPU.
+import puppeteer from 'puppeteer-core'; import { preview } from 'vite'; import fs from 'node:fs';
+const exe = ['/usr/bin/google-chrome-stable', '/usr/bin/chromium'].find((p) => fs.existsSync(p)), srv = await preview({ preview: { port: 0 }, logLevel: 'error' }), url = srv.resolvedUrls.local[0]; let zle = 0;
+const ok = (n, w, x = '') => { console.log(w ? 'OK  ' : 'FAIL', n, x); if (!w) zle++; }, b = await puppeteer.launch({ executablePath: exe, headless: true, args: ['--no-sandbox', '--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist'] });
+try {
+  const p = await b.newPage(); await p.setViewport({ width: 1920, height: 1080 }); const err = []; p.on('pageerror', (e) => err.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') err.push(m.text().slice(0, 300)); });
+  await p.goto(url + '?debug&skala=1'); await p.waitForFunction(() => window.SK?.gotowe, { timeout: 30000 }); const cam = () => p.evaluate(() => SK.camera.position.toArray()), czekaj = (ms) => new Promise((r) => setTimeout(r, ms)), d = (a, c) => Math.hypot(...a.map((v, i) => v - c[i]));
+  const a = await cam(); await czekaj(800); ok('film rusza kamerę', d(a, await cam()) > .3);
+  await p.evaluate(() => SK.widok([0, 20, 0], [48, 6, 0], 40)); await czekaj(200); await p.mouse.click(960, 540); await czekaj(2600); let c = await cam(); ok('klik w krzesełko sadza na wschodniej', c[0] > 42 && c[1] > 2 && c[1] < 20, c.map((v) => v.toFixed(1)));
+  await p.evaluate(() => SK.widok([150, 70, 0], [66, 22, 0], 40)); await czekaj(200); await p.mouse.click(960, 540); await czekaj(400); ok('klik w dach nie sadza', (await cam())[0] > 149);
+  await p.evaluate(() => SK.usiadz(2200)); await czekaj(2600); await p.screenshot({ path: 'zdjecia/miejsce.jpg', type: 'jpeg' });
+  await p.evaluate(() => { SK.kam.ustaw('spacer'); SK.camera.position.set(3.5, 1.68, 100); SK.camera.lookAt(3.5, 1.68, 0); SK.kam.ustaw('spacer'); }); await p.keyboard.down('KeyW'); await czekaj(3500); await p.keyboard.up('KeyW'); c = await cam(); ok('ściana z herbem zatrzymuje', c[2] > 90.9 && c[2] < 92, c.map((v) => v.toFixed(2)));
+  await p.evaluate(() => { SK.camera.position.set(33, 1.68, 98); SK.camera.lookAt(60, 1.68, 98); SK.kam.ustaw('spacer'); }); await p.keyboard.down('KeyW'); await czekaj(5200); await p.keyboard.up('KeyW'); await czekaj(300); c = await cam(); ok('schody prowadzą na promenadę (4,7 m)', Math.abs(c[1] - 6.38) < .15, c.map((v) => v.toFixed(2)));
+  await p.click('[data-etap]'); await czekaj(200); ok('etap 2015 chowa trybuny', await p.evaluate(() => !SK.stadion.etapN.visible)); await p.click('[data-etap]'); await czekaj(8000); ok('budowa kończy się pełnym stadionem', await p.evaluate(() => SK.stadion.etapN.visible && SK.U.uBudowa.value === 100));
+  for (const [n, pora, tl, x, y] of [['z lotu dzień', 'dzien', false, [0, 75, 200], [0, 5, 20]], ['wnętrze dzień', 'dzien', false, [-30, 14.5, 72], [10, 6, -10]], ['wnętrze noc, kibice', 'noc', true, [-25, 9, 66], [10, 6, -10]], ['z lotu noc, kibice', 'noc', true, [-80, 95, 190], [0, 5, 0]]]) {
+    await p.evaluate(async (pora, tl, x, y) => { SK.pora(pora); await SK.tlum(tl); SK.widok(x, y, 60); }, pora, tl, x, y); await czekaj(900); console.log('GPU ', n, await p.evaluate(async () => { const s = await SK.gpu.measure(50); s?.sort((x, y) => x - y); return JSON.stringify({ ms: s && +s[s.length >> 1].toFixed(1), ...SK.info() }); })); }
+  ok('brak błędów konsoli', !err.length, err.join(' | '));
+} finally { await b.close(); srv.httpServer.close(); } process.exit(zle ? 1 : 0);

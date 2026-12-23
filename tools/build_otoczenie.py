@@ -1,0 +1,60 @@
+"""Otoczenie -> public/assets/otoczenie.json (budynki, drzewa) i tekstury gruntu z ortofotomapy. Układ sceny (x, y); wymaga zdjecia/orto_700.jpg i orto_hr.jpg (tools/fetch_ortho.py)."""
+import json, os, sys, math, random
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+sys.path.insert(0, os.path.dirname(__file__)); import geo
+R = geo.ROOT; A = R + "/public/assets/"; rnd = random.Random(7); H = 700
+S = lambda g: [tuple(round(c, 2) for c in geo.to_scene(p["lat"], p["lon"])) for p in g]
+wide = Image.open(R + "/zdjecia/orto_700.jpg").convert("RGB").resize((4096, 4096), Image.LANCZOS); hr = Image.open(R + "/zdjecia/orto_hr.jpg").convert("RGB")
+# cień stadionu i hali wypalony w zdjęciu: rozjaśnienie ciemnych pikseli na placu (poza stadionem), miękka maska
+def deshadow(im, half):
+    a = np.asarray(im).astype("f4"); n = im.size[0]; v = (np.arange(n) + .5) / n * 2 * half - half; X, Y = np.meshgrid(v, v[::-1])
+    L = np.asarray(im.convert("L").filter(ImageFilter.GaussianBlur(n / (2 * half) * .7))).astype("f4"); near = (np.abs(X) < 104) & (np.abs(Y) < 118)
+    m = np.clip((104 - L) / 34, 0, 1) * near; m = np.asarray(Image.fromarray((m * 255).astype("u1")).filter(ImageFilter.GaussianBlur(n / (2 * half) * .35))).astype("f4")[..., None] / 255
+    lit = np.clip(a * np.array([3.0, 2.45, 1.95]) + 8, 0, 190); return Image.fromarray((a * (1 - m) + lit * m).clip(0, 255).astype("u1"))
+def grade(im):                                     # ortofotomapa jest zamglona: poziomy, gamma, nasycenie
+    a = np.asarray(im).astype("f4"); a = np.clip((a - 22) / 215, 0, 1) ** 1.18; g = a.mean(2, keepdims=True); return Image.fromarray(((g + (a - g) * 1.12).clip(0, 1) * 255).astype("u1"))
+grade(deshadow(wide, H)).save(A + "grunt_daleko.webp", quality=80); grade(deshadow(hr, 120)).resize((2048, 2048), Image.LANCZOS).save(A + "grunt_blisko.webp", quality=84)
+W = json.load(open(R + "/data/osm/budynki.json"))["ways"]; Z = json.load(open(R + "/data/zielen.json"))["elements"]; D = json.load(open(R + "/data/osm/drogi.json"))["ways"]
+LV = {"apartments": 15, "residential": 12, "retail": 5, "commercial": 9, "garage": 2.8, "garages": 2.8, "shed": 2.6, "house": 7, "industrial": 7, "train_station": 9, "school": 10, "roof": 4.5}
+blds = []; spec = {}
+for w in W:
+    g = S([{"lat": a, "lon": b} for a, b in w["geometry"]])[:-1]; t = w["tags"]
+    if len(g) < 3: continue
+    ar = sum(g[i][0] * g[(i + 1) % len(g)][1] - g[(i + 1) % len(g)][0] * g[i][1] for i in range(len(g))) / 2; g = g if ar > 0 else g[::-1]
+    cx, cy = np.mean(g, 0)
+    if abs(cx) < 85 and abs(cy) < 108: continue
+    if w["id"] == 173343604: spec["atlas"] = [round(float(cx), 1), round(float(cy), 1), round(float(max(math.dist(p, (cx, cy)) for p in g)), 1)]; continue
+    if w["id"] == 456383096: spec["hala"] = g; continue
+    f = lambda k: float(str(t[k]).replace("m", "").replace(",", ".").split(";")[0]) if k in t else None
+    h = f("height") or (f("building:levels") * 2.95 + 1.2 if f("building:levels") else LV.get(t.get("building"), 8 if abs(ar) > 150 else 3.2)); blds.append({"p": g, "h": round(h, 1)})
+# maska zakazu dla drzew
+N = 1400; M = Image.new("L", (N, N), 0); d = ImageDraw.Draw(M); px = lambda p: ((p[0] + H), (H - p[1]))
+ok = 0
+for e in Z:
+    t = e.get("tags", {}); 
+    if e["type"] == "way" and (t.get("landuse") == "forest" or t.get("natural") == "wood" or t.get("leisure") == "park"): d.polygon([px(p) for p in S(e["geometry"])], fill=255); ok += 1
+for b in blds: d.polygon([px(p) for p in b["p"]], fill=0, outline=0)
+for w in D: d.line([px(p) for p in S([{"lat": a, "lon": b} for a, b in w["geometry"]])], fill=0, width=9)
+x, y, r = spec["atlas"]; d.ellipse([*px((x - r - 14, y + r + 14)), *px((x + r + 14, y - r - 14))], fill=0); d.polygon([px(p) for p in spec["hala"]], fill=0)
+d.polygon([px(p) for p in ((-104, -128), (90, -128), (90, 112), (-104, 128))], fill=0); d.polygon([px(p) for p in S(next(e for e in geo.OSM if e["id"] == 456381386)["geometry"])], fill=0, outline=0)
+mk = np.asarray(M.filter(ImageFilter.MinFilter(5))); lum = np.asarray(wide.resize((N, N)).convert("L").filter(ImageFilter.GaussianBlur(2)))
+trees = []
+def add(x, y, s): trees.append([round(x, 1), round(y, 1), round(s, 2), rnd.randrange(4)])
+g = 6.6
+for i in range(int(2 * H / g)):
+    for j in range(int(2 * H / g)):
+        x, y = -H + (i + .5 + rnd.uniform(-.42, .42)) * g, -H + (j + .5 + rnd.uniform(-.42, .42)) * g; c, q = int(x + H), int(H - y)
+        if 0 <= c < N and 0 <= q < N and mk[q, c] and lum[q, c] < 96: add(x, y, rnd.uniform(.78, 1.25))
+k = len(trees)
+for e in Z:
+    if e["type"] == "node":
+        x, y = geo.to_scene(e["lat"], e["lon"])
+        if abs(x) < H and abs(y) < H and not (abs(x) < 82 and abs(y) < 108): add(x, y, rnd.uniform(.5, .85))
+for i in range(20): 
+    x = -56 + i * 5.6
+    if abs(x) > 14: add(x, -127, .28)                # szpaler przed trybuną południową
+for y in np.arange(-150, 260, 9.5):                  # al. Unii: rząd wzdłuż chodnika (korony na ortofotomapie)
+    if y < -110 or y > 70: add(99 + rnd.uniform(-2, 2) - max(0, y - 90) * .02, y, rnd.uniform(.55, .8))
+json.dump({"budynki": blds, "atlas": spec["atlas"], "hala": spec["hala"], "drzewa": trees, "drogi": [{"p": S([{"lat": a, "lon": b} for a, b in w["geometry"]]), "k": w["tags"].get("highway")} for w in D]}, open(A + "otoczenie.json", "w"), separators=(",", ":"))
+print("budynki", len(blds), "las", k, "drzewa", len(trees), "wielokąty", ok, spec)

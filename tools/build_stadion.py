@@ -1,0 +1,466 @@
+"""
+Stadion Miejski im. Władysława Króla (ŁKS), stan od 2022. blender -b --python tools/build_stadion.py
+Układ: środek boiska, +Y oś boiska na północ (NW), +X na wschód (al. Unii), Z w górę, metry. Źródła wymiarów: docs/pomiary.md.
+Wynik: build/stadion.blend, build/stadion.raw.glb, public/assets/krzeselka.bin (float32 x,y,z,obrót + bajty: barwa, sektor, rząd).
+Klucze siatek: W_* = etap 2015 (trybuna zachodnia z łukami), N_* = etap 2022.
+"""
+import math, os, sys, json, random
+import numpy as np, bpy
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from kit import Kit, occlusion, SMOOTH
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); K = Kit(); rnd = random.Random(1908)
+
+# ---------------------------------------------------------------- niecka
+FX, FY, RC = 42.0, 62.2, 10.0                      # linia pierwszego rzędu (półosie), promień narożnika
+CX, CY = FX - RC, FY - RC                          # środek łuku narożnika (32 ; 52,2)
+ROWS, TREAD = 26, 0.80
+def zr(r): return 1.35 + .40 * r + .0032 * r * r   # posadzka rzędu r
+REAR = ROWS * TREAD                                # 20,8
+D_RING, D_PROM, Z_PROM, Z_RING = 21.6, 27.2, 4.7, 14.3
+SEAT = 0.508
+AISLE = 1.5
+VOM_R, VOM_W, FLANK = (13, 18), 2.6, 1.0           # wejścia na widownię w połowie wysokości
+TUN, TUN_R = 4.0, 14                               # tunele narożne: półszerokość, rzędy nad nimi od 14.
+W_HALF = 50.4                                      # środkowa część trybuny zachodniej (budynek)
+
+# strony: punkt o odsunięciu d i współrzędnej wzdłuż u; "łuk" ma u = kąt
+def side_pt(s, d, u):
+    if s == "E": return (FX + d, u)
+    if s == "W": return (-FX - d, -u)
+    if s == "N": return (-u, FY + d)
+    if s == "S": return (u, -FY - d)
+    c = {"NE": (1, 1), "NW": (-1, 1), "SW": (-1, -1), "SE": (1, -1)}[s]; R = RC + d
+    a = u if c[0] * c[1] > 0 else math.pi / 2 - u  # u rośnie zawsze przeciwnie do wskazówek zegara
+    return (c[0] * (CX + R * math.cos(a)), c[1] * (CY + R * math.sin(a)))
+def inward(s, d, u):
+    p, q = side_pt(s, d, u), side_pt(s, d + 1, u); return (p[0] - q[0], p[1] - q[1])
+ORDER = ["E", "NE", "N", "NW", "W", "SW", "S", "SE"]
+LEN = {"E": CY, "W": CY, "N": CX, "S": CX}
+AIS = {"E": [-47, -28.2, -9.4, 9.4, 28.2, 47], "W": [-46.7, -28.5, -16.8, 16.8, 28.5, 46.7], "N": [-28.5, -9.5, 9.5, 14.9, 28.5], "S": [-28.5, -9.5, 9.5, 28.5]}
+VOM = {"E": [-28.2, -9.4, 9.4, 28.2], "W": [-46.7, -28.5, 28.5, 46.7], "N": [-28.5, -9.5, 9.5, 28.5], "S": [-28.5, -9.5, 9.5, 28.5]}
+PREM = [-9.6, -2.9, 2.9, 9.6]                      # przejścia w sektorze premium
+
+def intervals(s, r):
+    """podział rzędu: [(typ, uL(R), uR(R))]; granice w łuku zależą od promienia (przejścia przy tunelu równoległe)"""
+    cuts = []                                      # (typ, środek, półszerokość)
+    if s in LEN:
+        L = LEN[s]
+        if s == "W" and r < 13: cuts += [("aisle", a, .55) for a in PREM]
+        if s == "W" and r < 4: cuts = [c for c in cuts if abs(c[1]) > 3] + [("hole", 0, 2.9)]
+        for a in AIS[s]:
+            if a in VOM[s] and VOM_R[0] <= r <= VOM_R[1]:
+                cuts += [("vom", a, VOM_W / 2), ("aisle", a - VOM_W / 2 - FLANK / 2, FLANK / 2), ("aisle", a + VOM_W / 2 + FLANK / 2, FLANK / 2)]
+            else: cuts.append(("aisle", a, AISLE / 2))
+        cuts.sort(key=lambda c: c[1]); out = []; p = -L; c_ = lambda v: (lambda R, v=v: v)
+        for t, a, h in cuts:
+            if a - h > p + .02: out.append(("seat", c_(p), c_(a - h)))
+            out.append((t, c_(max(p, a - h)), c_(min(L, a + h)))); p = a + h
+        if p < L - .02: out.append(("seat", c_(p), c_(L)))
+        return out
+    m = math.pi / 4
+    lim = lambda t: (lambda R, t=t: m + math.copysign(math.asin(min(.70, abs(t) / R)), t))
+    z, e = (lambda R: 0.0), (lambda R: math.pi / 2)
+    if r < TUN_R: return [("seat", z, lim(-TUN - 1.3)), ("aisle", lim(-TUN - 1.3), lim(-TUN)), ("hole", lim(-TUN), lim(TUN)), ("aisle", lim(TUN), lim(TUN + 1.3)), ("seat", lim(TUN + 1.3), e)]
+    return [("seat", z, lim(-TUN - 1.3)), ("aisle", lim(-TUN - 1.3), lim(-TUN)), ("seat", lim(-TUN), lim(TUN)), ("aisle", lim(TUN), lim(TUN + 1.3)), ("seat", lim(TUN + 1.3), e)]
+def phase(s): K.phase = "W" if "W" in s else "N"
+def cut_west(s, u, r):
+    """zachód: premium do rzędu 13, dalej taras; reszta do rzędu 19, dalej galeria VIP"""
+    if s != "W" or abs(u) > W_HALF: return False
+    return r >= (13 if abs(u) < 16 else 19)
+
+# ---- krzesełka: barwy z ortofoto/zdjęć 2022 (napis ŁKS ŁÓDŹ na wschodniej, „chmury” czerwieni gdzie indziej)
+GL = {"Ł": ["X....", "X....", "X.X..", "XX...", "X....", "X....", "XXXX."], "K": ["X...X", "X..X.", "X.X..", "XX...", "X.X..", "X..X.", "X...X"], "S": [".XXX.", "X...X", "X....", ".XXX.", "....X", "X...X", ".XXX."],
+      "Ó": ["..X..", ".XXX.", "X...X", "X...X", "X...X", "X...X", ".XXX."], "D": ["XXXX.", "X...X", "X...X", "X...X", "X...X", "X...X", "XXXX."], "Ź": ["...X.", "XXXXX", "...X.", "..X..", ".X...", "X....", "XXXXX"]}
+TEXT = [("Ł", 14.5, 14), ("K", 1.5, 14), ("S", -11.5, 14), ("Ł", 14.8, 3), ("Ó", 5.0, 3), ("D", -5.0, 3), ("Ź", -14.8, 3)]
+def color(s, u, r, x, y):
+    if s == "W" and abs(u) < 16: return 1
+    if s == "E" and abs(u) < 19:
+        for ch, c, r0 in TEXT:                     # patrząc z boiska na wschód: północ (u+) po lewej
+            i = (c + 3.0 - u) / 6.0 * 5; j = (r - r0)
+            if 0 <= i < 5 and 0 <= j < 7 and GL[ch][6 - int(j)][int(i)] == "X": return 1
+        return 0
+    if s == "W": return 0
+    c = 13.0; w = abs(r - c); p = 1.0 if w <= 1.6 else max(0, 1 - (w - 1.6) / 4.6) ** 1.1 * .85
+    if s in ("NW", "SW"): p *= .75
+    return int(rnd.random() < p)
+
+seats = []; SEC = {}
+def facing(m, pts, d):
+    """wielokąt zwrócony przodem ku d, niezależnie od kierunku obiegu strony"""
+    q = np.array(pts, float); K.poly(m, pts if np.dot(np.cross(q[1] - q[0], q[2] - q[0]), d) > 0 else pts[::-1])
+def rows():
+    for s in ORDER:
+        phase(s)
+        for r in range(ROWS):
+            d0, d1, z = r * TREAD, (r + 1) * TREAD, zr(r); zp = zr(r - 1) if r else z - .42
+            for t, L, Rr in intervals(s, r):
+                if t in ("hole", "vom"): continue
+                arc = s not in LEN; f = lambda d, k: (lambda R: L(R) * (1 - k) + Rr(R) * k)(RC + d if arc else 0)
+                ln = abs(f(d0, 1) - f(d0, 0)) * (RC + d0 if arc else 1); n = max(1, math.ceil(ln / (2.6 if arc else 3.2)))
+                m = "Beton" if t == "seat" else "Beton_Schody"
+                for i in range(n):
+                    a, b = i / n, (i + 1) / n
+                    if cut_west(s, f(d0, (a + b) / 2), r): continue
+                    A0, B0, A1, B1 = side_pt(s, d0, f(d0, a)), side_pt(s, d0, f(d0, b)), side_pt(s, d1, f(d1, a)), side_pt(s, d1, f(d1, b))
+                    iv = (A0[0] - A1[0], A0[1] - A1[1], 0); UP = (0, 0, 1); facing(m, [(*B0, z), (*A0, z), (*A1, z), (*B1, z)], UP); facing(m, [(*A0, zp), (*B0, zp), (*B0, z), (*A0, z)], iv)
+                    if t == "aisle" and r:         # stopień pośredni w przejściu, żółta krawędź
+                        g = d0 - TREAD * .45; A, B = side_pt(s, g, f(g, a)), side_pt(s, g, f(g, b)); h = (z + zp) / 2
+                        facing(m, [(*A, h), (*B, h), (*B0, h), (*A0, h)], UP); facing(m, [(*A, zp), (*B, zp), (*B, h), (*A, h)], iv)
+                        e = d0 + .06; A2, B2 = side_pt(s, e, f(e, a)), side_pt(s, e, f(e, b)); facing("Zolty", [(*A0, z + .006), (*B0, z + .006), (*B2, z + .006), (*A2, z + .006)], UP)
+                if t != "seat": continue
+                ds = d0 + .48; ua, ub = f(ds, 0), f(ds, 1); W = abs(ub - ua) * (RC + ds if arc else 1) - .14; c = int(W / SEAT)
+                for i in range(c):
+                    u = ua + (ub - ua) * (.5 + (i - (c - 1) / 2) * SEAT / (W + .14))
+                    if cut_west(s, u, r) or (s == "N" and 13.9 < u < 15.9): continue
+                    x, y = side_pt(s, ds, u); nx, ny = inward(s, ds, u)
+                    seats.append((x, y, z, math.atan2(nx, -ny), color(s, u, r, x, y), ORDER.index(s), r))
+rows()
+
+def strip(m, s, d0, z0, d1, z1, u0=None, u1=None, size=3.2, flip=False, n=None):
+    """pas wzdłuż strony między (d0,z0) a (d1,z1)"""
+    a, b = (-LEN[s], LEN[s]) if s in LEN else (0, math.pi / 2); a = a if u0 is None else u0; b = b if u1 is None else u1
+    ln = (b - a) * (RC + max(d0, d1) if s not in LEN else 1); n = n or max(1, math.ceil(ln / size))
+    for i in range(n):
+        p, q = a + (b - a) * i / n, a + (b - a) * (i + 1) / n
+        P = [(*side_pt(s, d0, p), z0), (*side_pt(s, d0, q), z0), (*side_pt(s, d1, q), z1), (*side_pt(s, d1, p), z1)]
+        K.quad(m, *(P[::-1] if flip else P), size)
+def rail(s, d, z, u0=None, u1=None, h=1.1, m="Porecz", posts=1.6, bars=3):
+    a, b = (-LEN[s], LEN[s]) if s in LEN else (0, math.pi / 2); a = a if u0 is None else u0; b = b if u1 is None else u1
+    R = RC + d if s not in LEN else 1; n = max(1, round(abs(b - a) * R / posts)); P = [side_pt(s, d, a + (b - a) * i / n) for i in range(n + 1)]
+    for p in P: K.tube(m, [(*p, z), (*p, z + h)], .025, 4)
+    for k in range(bars): K.tube(m, [(*p, z + h * (1 - k / bars * .85)) for p in P], .028 if k == 0 else .012, 5 if k == 0 else 3)
+
+# ---------------------------------------------------------------- konstrukcja pod trybuną, promenada
+for s in ORDER:
+    phase(s); arc = s not in LEN; spans = [(None, None)]
+    if arc:                                         # tunel narożny przecina front, spód i ścianę parteru
+        g = lambda d: math.asin(TUN / (RC + d)); m45 = math.pi / 4
+    fr = [(0, m45 - g(0)), (m45 + g(0), math.pi / 2)] if arc else ([(-CY, -2.9), (2.9, CY)] if s == "W" else [(None, None)])
+    for a, b in fr:
+        strip("Beton", s, 0, 0, 0, .55, a, b, flip=True); strip("Ciemny", s, .25, .55, .25, .95, a, b, flip=True); strip("Beton", s, 0, .95, 0, 1.36, a, b, flip=True)
+        rail(s, .05, 1.35, a, b, 1.0)
+    W = s == "W"
+    if arc:
+        for a, b in ((0, m45 - g(17)), (m45 + g(17), math.pi / 2)):
+            strip("Beton_Spod", s, .3, .9, REAR, zr(ROWS - 1) - .55, a, b, flip=True)
+            strip("Elewacja", s, 20, 0, 20, 4.4, a, b)
+        strip("Beton_Spod", s, TUN_R * TREAD, zr(TUN_R) - .55, REAR, zr(ROWS - 1) - .55, flip=True)
+    elif not W: strip("Beton_Spod", s, .3, .9, REAR, zr(ROWS - 1) - .55, flip=True); strip("Elewacja", s, 20, 0, 20, 4.4)
+    if W:
+        for a, b in ((-CY, -W_HALF), (W_HALF, CY)):
+            strip("Beton_Spod", s, .3, .9, REAR, zr(25) - .55, a, b, flip=True)
+    rr = [(-CY, -W_HALF), (W_HALF, CY)] if W else [(None, None)]
+    for a, b in rr:                                 # wieniec: belka obwodowa nad słupami
+        strip("Beton", s, REAR, zr(25), REAR, Z_RING, a, b, flip=True); strip("Beton", s, REAR, Z_RING, D_RING + .5, Z_RING, a, b, flip=True)
+        strip("Beton", s, D_RING + .5, 10.9, D_RING + .5, Z_RING, a, b); strip("Beton_Spod", s, REAR - 1, 10.9, D_RING + .5, 10.9, a, b)
+        strip("Sciana_Promenady", s, 17.2, Z_PROM, 17.2, 9.9, a, b)
+        strip("Posadzka", s, 14, Z_PROM, D_PROM, Z_PROM, a, b, flip=True); strip("Beton", s, D_PROM, Z_PROM - .42, D_PROM, Z_PROM, a, b); strip("Beton_Spod", s, 14, Z_PROM - .42, D_PROM, Z_PROM - .42, a, b)
+        rail(s, D_PROM - .1, Z_PROM, a, b); rail(s, D_RING + .3, Z_RING, a, b, 1.1, "Porecz_Ciemna")
+        strip("Siatka", s, D_RING + .62, Z_PROM + 1.1, D_RING + .62, 13.6, a, b, size=6)
+    # słupy co ok. 6,3 m
+    ln = (math.pi / 2 * (RC + D_RING)) if arc else 2 * LEN[s]; n = round(ln / 6.3); a, b = (0, math.pi / 2) if arc else (-LEN[s], LEN[s])
+    for i in range(n):
+        u = a + (b - a) * (i + .5) / n
+        if W and abs(u) < W_HALF + 1: continue
+        p, q = side_pt(s, D_RING, u), inward(s, D_RING, u); K.obox("Beton", p, q, .45, .35, 0, 10.9)
+        # belka podaudytoryjna: trójkąt pod spodem widowni
+        t = np.array([-q[1], q[0]]) * .2; A, B = np.array(side_pt(s, 17.3, u)), np.array(side_pt(s, D_RING, u)); za, zb = 9.0, 11.2
+        for sg in (1, -1):
+            w = [(*(A + sg * t), za), (*(B + sg * t), zb - 1.7), (*(B + sg * t), zb), (*(A + sg * t), za + .6)]; K.poly("Beton", w if sg < 0 else w[::-1])
+        K.poly("Beton", [(*(A - t), za), (*(B - t), zb - 1.7), (*(B + t), zb - 1.7), (*(A + t), za)])
+        if i % 2 == 0 and not W:                    # wejście na widownię z promenady
+            w = 1.1 if not arc else 1.1 / (RC + 17); strip("Ciemny", s, 17.25, Z_PROM, 17.25, Z_PROM + 2.3, u - w, u + w, n=1)
+    # parter: przeszklenia i bramy
+    if not W:
+        n = round(ln / 6.3)
+        for i in range(n):
+            u0 = a + (b - a) * (i + .12) / n; u1 = a + (b - a) * (i + .88) / n
+            if arc and abs((u0 + u1) / 2 - math.pi / 4) < .24: continue
+            strip("Szklo" if i % 3 else "Brama", s, 20.06, .1, 20.06, 3.5, u0, u1, n=1)
+    # wyjścia (womitoria): ściany boczne, strop, głębia
+    if s in LEN:
+        for c in VOM[s]:
+            for sg in (-1, 1):
+                u = c + sg * VOM_W / 2; d0, d1 = VOM_R[0] * TREAD, (VOM_R[1] + 1) * TREAD; z0 = zr(VOM_R[0] - 1); A, B = side_pt(s, d0, u), side_pt(s, d1, u)
+                for o, fl in ((0, sg > 0), (.12 * sg, sg < 0)):
+                    A, B = side_pt(s, d0, u + o), side_pt(s, d1, u + o); q = [(*A, z0), (*B, z0), (*B, zr(VOM_R[1]) + 1.0), (*A, z0 + 1.45)]; K.quad("Beton", *(q if fl else q[::-1]), 2)
+                q = [(*side_pt(s, d0, u), z0 + 1.45), (*side_pt(s, d1, u), zr(VOM_R[1]) + 1.0), (*side_pt(s, d1, u + .12 * sg), zr(VOM_R[1]) + 1.0), (*side_pt(s, d0, u + .12 * sg), z0 + 1.45)]; K.poly("Beton", q if sg > 0 else q[::-1])
+            a_, b_ = c - VOM_W / 2, c + VOM_W / 2
+            strip("Beton_Schody", s, d0, z0, d1 + 4, z0, a_, b_, n=1, flip=True); strip("Ciemny", s, d1 + 1.5, z0, d1 + 1.5, z0 + 2.4, a_, b_, n=1, flip=True)
+            strip("Beton", s, d1, z0 + 2.4, d1, zr(VOM_R[1]) + 1.0, a_, b_, n=1, flip=True); strip("Beton_Spod", s, d1, z0 + 2.4, d1 + 2, z0 + 2.4, a_, b_, n=1, flip=True)
+            for u in (a_, b_): q = [(*side_pt(s, d1, u), z0), (*side_pt(s, d1 + 2, u), z0), (*side_pt(s, d1 + 2, u), z0 + 2.4), (*side_pt(s, d1, u), z0 + 2.4)]; K.poly("Beton_Spod", q); K.poly("Beton_Spod", q[::-1])
+            rail(s, d1 - .05, zr(VOM_R[1]) + 1.0, a_, b_, .5)
+        for c in AIS[s]:                            # zejścia ewakuacyjne na murawę
+            if s == "W" and abs(c) < 20: continue
+            A, B, C, D = side_pt(s, 0, c - .95), side_pt(s, 0, c + .95), side_pt(s, -2.6, c + .95), side_pt(s, -2.6, c - .95)
+            K.prism("Beton", [A, D, C, B] if s in "" else [D, C, B, A], 0, [.12, .12, 1.34, 1.34])
+        for c in AIS[s]:                            # barierki przy przejściach
+            for r in range(2, 25, 3):
+                if (c in VOM[s] and VOM_R[0] - 1 <= r <= VOM_R[1] + 1) or cut_west(s, c, r + 1): continue
+                p, q = side_pt(s, r * TREAD + .2, c), side_pt(s, r * TREAD + 1.0, c); z = zr(r); z2 = zr(r + 1)
+                K.tube("Porecz", [(*p, z), (*p, z + .95), (*q, z2 + .95), (*q, z2)], .025, 5)
+    else:                                           # tunel narożny: ściany, strop, czoło
+        for sg in (-1, 1):
+            U = lambda d: math.pi / 4 + sg * math.asin(TUN / (RC + d)); U2 = lambda d: math.pi / 4 + sg * math.asin((TUN + .3) / (RC + d))
+            n = 6; D = [i * TUN_R * TREAD / n for i in range(n + 1)]; top = lambda d: zr(d / TREAD) + .95
+            for i in range(n):
+                a, b = D[i], D[i + 1]; A, B, A2, B2 = side_pt(s, a, U(a)), side_pt(s, b, U(b)), side_pt(s, a, U2(a)), side_pt(s, b, U2(b))
+                q = [(*A, 0), (*B, 0), (*B, top(b)), (*A, top(a))]; K.quad("Beton", *(q if sg > 0 else q[::-1]), 3)
+                q = [(*A2, zr(a / TREAD) - .4), (*B2, zr(b / TREAD) - .4), (*B2, top(b)), (*A2, top(a))]; K.quad("Beton", *(q[::-1] if sg > 0 else q), 3)
+                q = [(*A, top(a)), (*B, top(b)), (*B2, top(b)), (*A2, top(a))]; K.poly("Beton", q if sg > 0 else q[::-1])
+            K.tube("Porecz", [(*side_pt(s, d, U2(d)), top(d) + .35) for d in D], .03, 5)
+            d = TUN_R * TREAD; q = [(*side_pt(s, d, U(d)), 0), (*side_pt(s, 20, U(20)), 0), (*side_pt(s, 20, U(20)), 4.4), (*side_pt(s, d, U(d)), 4.4)]; K.quad("Beton_Spod", *(q if sg > 0 else q[::-1]), 3)
+            K.poly("Beton", [(*side_pt(s, 0, U(0)), 0), (*side_pt(s, 0, U2(0)), 0), (*side_pt(s, 0, U2(0)), top(0)), (*side_pt(s, 0, U(0)), top(0))][::sg])
+        d = TUN_R * TREAD; h = math.asin(TUN / (RC + d)); a, b = math.pi / 4 - h, math.pi / 4 + h
+        strip("Beton", s, d, 4.4, d, zr(TUN_R) + 1.0, a, b, flip=True); strip("Beton", s, d, zr(TUN_R) + 1.0, d + .18, zr(TUN_R) + 1.0, a, b, flip=True); strip("Beton", s, d + .18, zr(TUN_R), d + .18, zr(TUN_R) + 1.0, a, b)
+        strip("Beton_Spod", s, d, 4.4, 20, 4.4, a, b, flip=False); rail(s, d + .1, zr(TUN_R) + 1.0, a, b, .45)
+
+# ---------------------------------------------------------------- trybuna zachodnia: środek i budynek główny
+K.phase = "W"; X = lambda d: -FX - d
+def wbox(m, d0, d1, y0, y1, z0, z1, **k): K.box(m, X(d1), X(d0), y0, y1, z0, z1, **k)
+wbox("Beton", 10.4, 15.6, -16.0, 16.0, zr(13) - .5, zr(13)); wbox("Szklo", 15.4, 15.6, -15.6, 15.6, zr(13), 9.4); 
+for y in np.arange(-15.6, 15.7, 2.6): wbox("Panel", 15.3, 15.45, y - .05, y + .05, zr(13), 9.4)
+wbox("Panel_Jasny", 10.35, 10.5, -16.0, 16.0, zr(13), zr(13) + .95)
+Zg = 10.0
+wbox("Beton", 15.0, 20.0, -W_HALF, W_HALF, Zg - .55, Zg)                             # galeria VIP: 3 rzędy
+for r in range(3):
+    z = Zg + .34 * r; d = 15.4 + 1.05 * r; wbox("Beton", d, d + 1.05 if r < 2 else 20, -W_HALF, W_HALF, z - .34, z)
+    y = -W_HALF + .8
+    while y < W_HALF - .6:
+        if int((y + W_HALF) / 6.3) * 6.3 + 1.0 < y + W_HALF: seats.append((X(d + .55), y, z, math.pi / 2, 0, 8, r))
+        y += .62
+K.box("Szklo_Balustrada", X(15.12), X(15.08), -W_HALF, W_HALF, Zg, Zg + 1.1); K.tube("Porecz", [(X(15.1), -W_HALF, Zg + 1.12), (X(15.1), W_HALF, Zg + 1.12)], .03, 5)
+wbox("Szklo", 19.6, 19.8, -W_HALF, W_HALF, Zg + .7, 13.3)
+for y in np.arange(-W_HALF, W_HALF + .1, 2.52): wbox("Panel", 19.5, 19.62, y - .05, y + .05, Zg + .7, 13.3)
+wbox("Panel_Jasny", 17.6, 21.6, -W_HALF, W_HALF, 13.3, 14.35)                        # taras prasowy
+for y in np.arange(-34, 34.1, 5.6):
+    if abs(y) > 2:
+        for r in range(2): wbox("Panel_Jasny", 18.3 + 1.4 * r, 18.7 + 1.4 * r, y - 2.1, y + 2.1, 14.35 + .3 * r, 15.15 + .3 * r)
+for sg in (-1, 1):                                                                    # kabiny (reżyserka, stanowisko dowodzenia)
+    y0, y1 = sorted((sg * 38.2, sg * 50.4)); wbox("Panel", 16.6, 23.0, y0, y1, 14.35, 15.1); wbox("Szklo_Ciemne", 16.7, 23.0, y0 + .1, y1 - .1, 15.1, 17.0); wbox("Panel", 16.4, 23.2, y0 - .1, y1 + .1, 17.0, 17.5)
+    for z0, z1, d0, d1 in ((zr(18), Z_RING, 15.0, REAR),):                            # ściana schodkowa przy łuku
+        y = sg * W_HALF; q = [(X(15.0), y, zr(18) - .5), (X(REAR + .8), y, zr(18) - .5), (X(REAR + .8), y, Z_RING), (X(REAR), y, Z_RING), (X(15.0), y, zr(18) + .9)]
+        K.poly("Beton", q); K.poly("Beton", q[::-1])
+    for y in (sg * 16.0,):
+        q = [(X(10.2), y, zr(12)), (X(15.4), y, zr(12)), (X(15.4), y, zr(18) + 1), (X(10.2), y, zr(12) + 1.2)]; K.poly("Beton", q); K.poly("Beton", q[::-1])
+for y in (-24, -5.8, 5.8, 24):                                                       # ekrany/klimatyzatory na tarasie
+    if abs(y) > 10: wbox("Panel", 21.0, 22.4, y - 3.4, y + 3.4, 14.35, 16.8)
+# wyjście drużyn w osi
+for sg in (-1, 1): q = [(X(0), sg * 2.9, 0), (X(4), sg * 2.9, 0), (X(4), sg * 2.9, zr(4) + .5), (X(0), sg * 2.9, 1.9)]; K.poly("Beton", q); K.poly("Beton", q[::-1])
+wbox("Panel_Jasny", .1, 3.3, -2.9, 2.9, 2.5, 2.7, bottom=True); K.quad("Ciemny", (X(3.3), -2.9, 0), (X(3.3), 2.9, 0), (X(3.3), 2.9, 2.5), (X(3.3), -2.9, 2.5)); wbox("Beton", 3.15, 3.3, -2.9, 2.9, 2.5, zr(4) + .2)
+# budynek
+BX0, BX1, H = -79.4, X(21.6), 17.0
+K.box("Panel", BX0, BX1, -W_HALF, W_HALF, 15.6, H); K.box("Dach_Plaski", BX0 + .4, BX1 + 4, -W_HALF + .4, W_HALF - .4, H - .5, H - .45)
+for y0, y1 in ((-50.4, -37.8), (-21, -11.5), (11.5, 21), (37.8, 50.4)): K.box("Panel", BX0, BX0 + 9, y0, y1, H, 20.0)
+for sg in (-1, 1):
+    q = [(BX0, sg * W_HALF, 0), (BX1 + 1, sg * W_HALF, 0), (BX1 + 1, sg * W_HALF, 15.6), (BX0, sg * W_HALF, 15.6)]; K.quad("Panel", *(q[::-1] if sg > 0 else q))
+G = [(-49.2, -21.2), (-18.4, 18.4), (21.2, 49.2)]; px = BX0
+def wface(m, y0, y1, z0, z1, dx=0, **k): K.quad(m, (px + dx, y1, z0), (px + dx, y0, z0), (px + dx, y0, z1), (px + dx, y1, z1), **k)
+for y0, y1 in G:
+    wface("Fasada_Szklo", y0, y1, 4.5, 15.6, .12); n = round((y1 - y0) / 2.55)
+    for i in range(n + 1): y = y0 + (y1 - y0) * i / n; K.box("Profil", px, px + .1, y - .035, y + .035, 4.5, 15.6)
+    for z in np.linspace(4.5, 15.6, 8): K.box("Profil", px - .06, px + .12, y0, y1, z - .05, z + .05, bottom=True)
+for y0, y1 in ((-50.4, -49.2), (49.2, 50.4)): wface("Panel", y0, y1, 0, 15.6)
+for y0, y1 in ((-21.2, -18.4), (18.4, 21.2)): wface("Zaluzja", y0, y1, 0, 15.6, -.04)
+for i in range(24):                                                                  # parter: filary i cofnięte wejścia
+    y = -49.2 + i * 98.4 / 23; w = 1.5 if i % 3 == 0 else .55
+    if 18 < abs(y) < 21.4: continue
+    K.box("Panel", px, px + 1.6, max(-50, y - w), min(50, y + w), 0, 4.5)
+wface("Panel_Jasny", -49.2, 49.2, 4.2, 4.5, -.02); K.quad("Szklo", (px + 1.6, 49.2, 0), (px + 1.6, -49.2, 0), (px + 1.6, -49.2, 4.4), (px + 1.6, 49.2, 4.4)); K.quad("Beton_Spod", (px, 49.2, 4.35), (px + 1.6, 49.2, 4.35), (px + 1.6, -49.2, 4.35), (px, -49.2, 4.35))
+K.quad("Napis_Lodz", (px - .02, -22.4, 5.2), (px - .02, -47.6, 5.2), (px - .02, -47.6, 15.4), (px - .02, -22.4, 15.4), 99, uv="unit")
+
+# ---------------------------------------------------------------- północ: biurowiec w podtrybuniu; południe: ściana z herbem
+K.phase = "N"
+Y0, Y1, OX, OH = 84.2, 106.5, 31.5, 18.0
+for z in range(5):
+    a = .0 + z * 3.55; K.box("Panel_Jasny", -OX, OX, Y0, Y1, a, a + 1.15, top=False); K.box("Fasada_Szklo", -OX + .15, OX - .15, Y0, Y1 - .15, a + 1.15, a + 3.55, top=False)
+    for i in range(26): x = -OX + 2 * OX * i / 25; K.box("Panel", x - .22, x + .22, Y1 - .16, Y1 + .02, a + 1.15, a + 3.55, top=False)
+    for i in range(9):
+        y = Y0 + (Y1 - Y0) * i / 8
+        for sg in (-1, 1): K.box("Panel", sg * OX - .08, sg * OX + .08, y - .22, y + .22, a + 1.15, a + 3.55, top=False)
+K.box("Panel_Jasny", -OX, OX, Y0 - 1.6, Y1, 17.75, OH + .4, bottom=True); K.box("Panel_Jasny", -OX, OX, Y0 - 1.6, Y0 - 1.4, Z_RING - .4, OH)
+for i in range(10): x = -27 + i * 6; K.box("Profil", x - 1.6, x + 1.6, 101.2, 104.5, OH + .4, OH + 1.8)          # centrale na dachu
+S0, SH = -90.9, -96.6                                                               # lico ściany; tarcza wisi przed nią na zastrzałach
+K.box("Beton_Plyta", -6.5, 6.5, S0, -84, 0, 14.9); K.box("Beton_Plyta", -19, 19, -89.6, -84.3, 11.2, 14.9, bottom=True)
+c = 10.1; n = 56; ring = [(4.45 * math.cos(2 * math.pi * i / n), 4.45 * math.sin(2 * math.pi * i / n)) for i in range(n)]
+K.poly("Herb_Tlo", [(x, SH - .16, c + z) for x, z in ring]); 
+for i in range(n): a, b = ring[i], ring[(i + 1) % n]; K.poly("Herb_Tlo", [(a[0], SH + .3, c + a[1]), (b[0], SH + .3, c + b[1]), (b[0], SH - .16, c + b[1]), (a[0], SH - .16, c + a[1])][::-1])
+K.quad("Herb", (-4.45, SH - .19, c - 4.45), (4.45, SH - .19, c - 4.45), (4.45, SH - .19, c + 4.45), (-4.45, SH - .19, c + 4.45), 99, uv="unit")
+K.poly("Stal_Ciemna", [(x, SH + .3, c + z) for x, z in ring][::-1])
+for z in (7.5, 12.4): K.tube("Stal_Ciemna", [(-2.6, SH + .3, z), (-2.6, S0, z)], .07, 5); K.tube("Stal_Ciemna", [(2.6, SH + .3, z), (2.6, S0, z)], .07, 5)
+K.quad("Napis_Stadion", (-6.2, S0 - .06, 13.7), (6.2, S0 - .06, 13.7), (6.2, S0 - .06, 14.8), (-6.2, S0 - .06, 14.8), 99, uv="unit")
+
+# ---------------------------------------------------------------- cztery schody na promenadę (narożniki)
+for sx in (-1, 1):
+    for sy in (-1, 1):
+        K.phase = "W" if sx < 0 else "N"; f = lambda P: [(sx * x, sy * y) for x, y in P] if sx * sy > 0 else [(sx * x, sy * y) for x, y in P][::-1]
+        inner = [side_pt("NE", D_PROM - .05, a) for a in np.linspace(math.radians(61), math.radians(36), 7)]
+        plat = [(50, 91.6), (50, 104.3), (59, 99.6), (62.6, 88)]
+        K.tube("Porecz", [(sx * 50, sy * 85.2, Z_PROM + 1.1), (sx * 50, sy * 91.6, Z_PROM + 1.1)], .03, 4)
+        out = [np.array(p) for p in (plat[0], *plat[1:])]; L = np.cumsum([0] + [np.linalg.norm(b - a) for a, b in zip(out[:-1], out[1:])]); m = len(inner) - 1   # pasy od łuku promenady do krawędzi podestu
+        O = [tuple(np.array([np.interp(L[-1] * k / m, L, [q[c] for q in out]) for c in (0, 1)])) for k in range(m + 1)]
+        for a, b, c_, d_ in zip(inner[:-1], inner[1:], O[1:], O[:-1]): K.prism("Posadzka", f([a, b, c_, d_]), Z_PROM - .42, Z_PROM + .005, bottom=True, sides="Beton")
+        N = 30; run = 13.4
+        for i in range(N):
+            x1 = 50 - run * i / N - (1.2 if i >= 15 else 0); x0 = x1 - run / N - (1.2 if i == 14 else 0); z = Z_PROM * (1 - (i + 1) / N)
+            K.prism("Beton_Schody", f([(x0, 91.8), (x1, 91.8), (x1, 104.2), (x0, 104.2)]), max(0, z - .9), z + .004)
+        for y in (91.8, 95.9, 100.1, 104.2):
+            q = [(sx * 50, sy * y, Z_PROM + 1), (sx * 43.3, sy * y, Z_PROM / 2 + 1), (sx * 42.1, sy * y, Z_PROM / 2 + 1), (sx * 35.4, sy * y, 1.0)]
+            K.tube("Porecz", q, .035, 5); K.tube("Porecz", [(a, b, z - .5) for a, b, z in q], .02, 4)
+            for a, b, z in q + [((q[0][0] + q[1][0]) / 2, q[0][1], (q[0][2] + q[1][2]) / 2), ((q[2][0] + q[3][0]) / 2, q[0][1], (q[2][2] + q[3][2]) / 2)]: K.tube("Porecz", [(a, b, z - 1), (a, b, z)], .03, 4)
+        q = [(sx * x, sy * y) for x, y in ((50, 104.2), (59, 99.5), (62.5, 88))]
+        for h in (1.1, .75, .4): K.tube("Porecz", [(*p, Z_PROM + h) for p in q], .03, 4)
+        for p in ((55, 98), (57, 92), (52, 101)): K.obox("Beton", (sx * p[0], sy * p[1]), (1, 0), .3, .3, 0, Z_PROM - .4)
+        # kołowroty przed schodami
+        for i in range(9): x = 22 + i * 1.5; K.box("Stal_Ciemna", min(sx * x, sx * (x + 1.0)), max(sx * x, sx * (x + 1.0)), min(sy * 106.5, sy * 107.6), max(sy * 106.5, sy * 107.6), 0, 2.3) if sy < 0 else None
+
+# ---------------------------------------------------------------- dach: 46 dźwigarów, membrana z lejami, szklany okap
+XE, XW, YN = 78.4, -81.5, 99.0
+side = [(XE, 12.6 * k) for k in range(-4, 5)]; cor = [(76.0, 67.0), (69.5, 79.7), (59.0, 90.0), (46.3, 96.6)]
+corw = [(-(x + 3.1 * min(1, (x - 40) / 30)), y) for x, y in cor]; nn = [(12.6 * (k + .5), YN) for k in range(2, -4, -1)]
+outer = side + cor + nn + corw[::-1] + [(XW, 12.6 * k) for k in range(4, -5, -1)] + [(x, -y) for x, y in corw] + [(x, -y) for x, y in nn[::-1]] + [(x, -y) for x, y in cor[::-1]]
+def inner_ring(xe, xw, yn):
+    q = lambda x: [(math.copysign(31.5 + (abs(x) - 31.5) * math.cos(a), x), 50.4 + (yn - 50.4) * math.sin(a)) for a in (math.pi / 2 * i / 5 for i in range(1, 5))]
+    e, w = q(xe), q(xw)
+    return [(xe, 12.6 * k) for k in range(-4, 5)] + e + [(12.6 * (k + .5), yn) for k in range(2, -4, -1)] + w[::-1] + [(xw, 12.6 * k) for k in range(4, -5, -1)] + [(x, -y) for x, y in w] + [(12.6 * (k + .5), -yn) for k in range(-3, 3)] + [(x, -y) for x, y in e[::-1]]
+mem, tip = inner_ring(50.5, -49.0, 70.6), inner_ring(44.0, -39.5, 63.7); NT = len(outer); assert NT == 46 == len(mem) == len(tip)
+is_w = lambda i: 19 <= i % NT <= 35               # 17 dźwigarów etapu 2015
+ZO = 21.5
+def ztop(s): return ZO + 3.7 * s ** .85
+Frames = []
+for i in range(NT):
+    o, m_, t = (np.array(a[i]) for a in (outer, mem, tip)); ax = m_ - o; L = np.linalg.norm(ax); ax /= L; nrm = np.array([-ax[1], ax[0]]); Frames.append((o, ax, nrm, L, t))
+HB, SW = 1.65, 8.7                                                                  # półszerokość pasa blachy, odległość leja od krawędzi
+def band(i, dist): return HB * min(1, dist / SW)
+def bp(i, dist, sg):
+    o, ax, nrm, L, _ = Frames[i % NT]; p = o + ax * dist + nrm * sg * band(i, dist); return np.array([*p, ztop(dist / L)])
+for i in range(NT):
+    K.phase = "W" if is_w(i) else "N"; o, ax, nrm, L, t = Frames[i]; ds = np.linspace(0, L, 11)
+    for a, b in zip(ds[:-1], ds[1:]):
+        q = [bp(i, a, 1), bp(i, a, -1), bp(i, b, -1), bp(i, b, 1)]; q = [p + np.array([0, 0, .12]) for p in q]; w = lambda d: band(i, d)
+        uv = [(-w(a), a), (w(a), a), (w(b), b), (-w(b), b)]; q, uv = q[::-1], uv[::-1]
+        K.poly("Blacha", q, uv); K.poly("Blacha", [p - np.array([0, 0, .1]) for p in q[::-1]], uv[::-1])
+    TL = np.linalg.norm(t - o); dsup = 14.9
+    def zb(d): return ZO + (16.4 - ZO) * (d / dsup) ** 1.0 if d < dsup else 16.4 + (25.0 - 16.4) * ((d - dsup) / (TL - dsup)) ** .82
+    def zt(d): return ztop(min(1, d / L)) + max(0, d - L) * .09
+    P3 = lambda d, sg, z: (*(o + ax * d + nrm * sg), z)
+    full = [d for d in np.linspace(0, TL, 15)]
+    for sg in (-1, 1): K.tube("Stal", [P3(d, sg * (band(i, d) if d <= L else HB * (1 - .55 * (d - L) / (TL - L))), zt(d) - .08) for d in full], .13, 7)
+    K.tube("Stal", [P3(d, 0, zb(d)) for d in full], [.2] * 15, 8)
+    st = np.linspace(2.6, TL - .8, 14)
+    for a, b in zip(st[:-1], st[1:]):
+        mid = (a + b) / 2; w = band(i, mid) if mid <= L else HB * .7
+        for sg in (-1, 1): K.tube("Stal", [P3(a, 0, zb(a)), P3(mid, sg * w, zt(mid) - .1), P3(b, 0, zb(b))], .055, 5)
+        if mid <= L: K.tube("Stal", [P3(mid, -w, zt(mid) - .1), P3(mid, w, zt(mid) - .1)], .05, 4)
+    K.obox("Beton", o + ax * dsup, ax, .5, .35, Z_RING, 16.3); K.tube("Stal", [P3(-.25, 0, ZO), P3(.25, 0, ZO)], .42, 10)
+SKIP_W, SKIP_N = set(range(23, 32)), set(range(13, 19))                              # nad budynkami słupki zamiast zastrzałów V
+for i in range(NT):
+    j = (i + 1) % NT; K.phase = "W" if is_w(i) and is_w(j) else "N"; A, B = np.array(outer[i]), np.array(outer[j]); mid = (A + B) / 2; e = (B - A) / np.linalg.norm(B - A); inn = np.array([-e[1], e[0]])
+    K.tube("Stal", [(*A, ZO), (*B, ZO)], .2, 8)
+    for f in (.02, 1 - .02): pass
+    si, sj = i in SKIP_W | SKIP_N, j in SKIP_W | SKIP_N
+    if si and sj: continue
+    f = mid + inn * (7.4 + (2.6 if is_w(i) else 0)); K.obox("Beton", f, e, .8, .55, 0, .7)
+    if not si: K.tube("Stal", [(*(f - e * .35), .6), (*A, ZO)], [.24, .3], 10)
+    if not sj: K.tube("Stal", [(*(f + e * .35), .6), (*B, ZO)], [.24, .3], 10)
+for i in sorted(SKIP_W | SKIP_N):
+    K.phase = "W" if i in SKIP_W else "N"; o = np.array(outer[i]); ax = Frames[i][1]; b = o + ax * 2.6; y = b[1]
+    z0 = (20.0 if any(a <= y <= c for a, c in ((-50.5, -37.7), (-21, -11.5), (11.5, 21), (37.7, 50.5))) else 17.0) if i in SKIP_W else OH + .4
+    K.tube("Stal", [(*b, z0), (*o, ZO)], .16, 8)
+    if i in SKIP_W and i not in (23, 31) and i % 3 == 1: K.tube("Stal", [(b[0], b[1] + 6, 17.0), (*o, ZO)], .12, 7)
+# membrana: siatka biegunowa od leja (kształt katenoidy jak w napiętej powłoce)
+R0, ZD = .78, 5.6
+for i in range(NT):
+    j = (i + 1) % NT; K.phase = "W" if is_w(i) and is_w(j) else "N"; Li, Lj = Frames[i][3], Frames[j][3]
+    nb = 10; A = [bp(i, d, -1) for d in np.linspace(0, Li, nb)]; B = [bp(j, d, 1) for d in np.linspace(0, Lj, nb)]
+    if np.linalg.norm(A[5][:2] - B[5][:2]) > np.linalg.norm(bp(i, Li / 2, 1)[:2] - bp(j, Lj / 2, -1)[:2]): A = [bp(i, d, 1) for d in np.linspace(0, Li, nb)]; B = [bp(j, d, -1) for d in np.linspace(0, Lj, nb)]
+    seg = lambda p, q, n: [p + (q - p) * k / n for k in range(n)]
+    loop = seg(A[0], B[0], 10) + B[:-1] + seg(B[-1], A[-1], 8) + A[::-1][:-1]
+    mo = (outer[i][0] + outer[j][0]) / 2, (outer[i][1] + outer[j][1]) / 2; ii = (mem[i][0] + mem[j][0]) / 2, (mem[i][1] + mem[j][1]) / 2; v = np.array(ii) - mo; Lm = np.linalg.norm(v); C = np.array(mo) + v / Lm * SW
+    sag = lambda z: z; NR = 11; k = K.key("Membrana"); base = len(K.v[k]); n = len(loop); zc = ztop(SW / Lm)
+    for ring_ in range(NR + 1):
+        for p in loop:
+            d = p[:2] - C; R = np.linalg.norm(d); t0 = R0 / R; t = t0 ** (1 - ring_ / NR); xy = C + d * t; drop = ZD * (math.log(1 / t) / math.log(1 / t0)) ** 1.55
+            z = (zc * (1 - t) + p[2] * t) - drop; K.v[k].append((*xy, z)); K.uv[k].append((math.atan2(d[1], d[0]), R * t))
+    for r in range(NR):
+        for a in range(n): b = (a + 1) % n; K.f[k].append((base + r * n + b, base + r * n + a, base + (r + 1) * n + a, base + (r + 1) * n + b)[::-1])
+    zl = zc - ZD; K.tube("Lej", [(*C, zl + .1), (*C, zl - 1.0)], .82, 16)
+    for h in (.0, -.35, -.7, -1.0): K.tube("Stal", [(C[0] + .86 * math.cos(q), C[1] + .86 * math.sin(q), zl + h) for q in np.linspace(0, 2 * math.pi, 13)], .03, 3)
+    e = np.array([-v[1], v[0]]) / Lm; g = C + v / Lm * 5.6
+    for sg in (-1, 1): K.tube("Stal", [(*C, zl - .9), (*(g + e * sg * 2.3), 14.9)], .05, 5); K.tube("Stal", [(*(C + e * sg * .6), zl - .9), (*(C + e * sg * 5.6 + v / Lm * 5.6), 14.9)], .05, 5)
+    # okap: szkło na żebrach
+    a0, a1, b0, b1 = (np.array(x) for x in (mem[i], mem[j], tip[i], tip[j])); zi, ze = ztop(1) + .12, ztop(1) + .55; ln = np.linalg.norm(b1 - b0); nf = max(3, round(np.linalg.norm(a1 - a0) / 1.25))
+    K.poly("Szklo_Dach", [(*a0, zi), (*a1, zi), (*b1, ze), (*b0, ze)], [(0, 0), (nf, 0), (nf, 1), (0, 1)])
+    for q in range(nf): t = q / nf; K.tube("Stal", [(*(a0 + (a1 - a0) * t), zi - .05), (*(b0 + (b1 - b0) * t), ze - .05)], .045, 4)
+    for t in (.33, .66, 1.0): K.tube("Stal", [(*(a0 + (b0 - a0) * t), zi + (ze - zi) * t - .1), (*(a1 + (b1 - a1) * t), zi + (ze - zi) * t - .1)], .07 if t < 1 else .13, 6)
+    K.tube("Stal", [(*a0, zi - .05), (*a1, zi - .05)], .12, 6); K.tube("Stal", [(*(a0 + (b0 - a0) * .5), 22.8), (*(a1 + (b1 - a1) * .5), 22.8)], .07, 5)
+    if K.phase == "W":                             # zachodnia: kratownice i pomost serwisowy nad szkłem
+        for q, h in ((a0 + (b0 - a0) * .04, .95), (a0 + (b0 - a0) * .5, .8)):
+            q2 = q + (a1 - a0) if h > .9 else a1 + (b1 - a1) * .5; K.tube("Stal", [(*q, zi + h + .1), (*q2, zi + h + .1)], .06, 5)
+            for w in range(5): t = w / 4; p = q + (q2 - q) * t; K.tube("Stal", [(*p, zi + .1), (*p, zi + h + .1)], .035, 4)
+            for w in range(4): p, p2 = q + (q2 - q) * (w / 4), q + (q2 - q) * ((w + 1) / 4); K.tube("Stal", [(*p, zi + .1), (*p2, zi + h + .1)], .03, 4)
+# oświetlenie LED: dwa rzędy na wschodnim i zachodnim okapie, y = +-(16..53)
+LED = []
+for sx, xt, w in ((1, 44.0, "N"), (-1, -39.5, "W")):
+    K.phase = w
+    for sg in (-1, 1):
+        for i in range(26):
+            y = sg * (17 + 35 * i / 25); x = xt + sx * .2; K.box("Reflektor", x - .18, x + .18, y - .52, y + .52, 25.9, 26.65); LED.append((x - sx * .22, y, 26.3))
+        K.tube("Stal_Ciemna", [(xt + sx * .3, sg * 16.5, 25.8), (xt + sx * .3, sg * 52.5, 25.8)], .08, 5)
+        for i in range(16):
+            y = sg * (18 + 32 * i / 15); x = xt + sx * 9; K.box("Reflektor", x - .2, x + .2, y - .45, y + .45, 21.0, 21.6, bottom=True); LED.append((x - sx * .24, y, 21.2))
+        K.tube("Stal_Ciemna", [(xt + sx * 9.2, sg * 17, 21.7), (xt + sx * 9.2, sg * 51, 21.7)], .1, 5)
+# telebimy w narożnikach wschodnich
+K.phase = "N"; SCR = []
+for sy in (-1, 1):
+    c = np.array([58.5, sy * 77.0]); n_ = -c / np.linalg.norm(c); t = np.array([-n_[1], n_[0]]); K.obox("Panel", c, t, 4.3, .25, 15.0, 19.6, bottom=True); p = c + n_ * .28
+    K.quad("Telebim", (*(p - t * 4.1), 15.2), (*(p + t * 4.1), 15.2), (*(p + t * 4.1), 19.4), (*(p - t * 4.1), 19.4), 99, uv="unit")
+
+# ---------------------------------------------------------------- murawa, bandy, bramki, ławki
+K.phase = "N"
+K.poly("Murawa", [(-44, -64, 0), (44, -64, 0), (44, 64, 0), (-44, 64, 0)])
+def bbox(m, *a, **k): K.box(m, *a, **k)
+for y in (-59.2, 59.2): K.quad("Banda", *(((-33, y, 0), (33, y, 0), (33, y, .95), (-33, y, .95)) if y > 0 else ((33, y, 0), (-33, y, 0), (-33, y, .95), (33, y, .95))), 99, uv=True)
+K.quad("Banda", (39.2, 54, 0), (39.2, -54, 0), (39.2, -54, .95), (39.2, 54, .95), 99, uv=True)
+for y in (-59.2, 59.2): bbox("Stal_Ciemna", -33, 33, min(y, y + math.copysign(.25, y)) + (.02 if y > 0 else 0), max(y, y + math.copysign(.25, y)) - (.02 if y < 0 else 0), 0, .95)
+bbox("Stal_Ciemna", 39.22, 39.45, -54, 54, 0, .95)
+for sy in (-1, 1):
+    y = sy * 52.5; K.tube("Bramka", [(-3.72, y, 0), (-3.72, y, 2.5), (3.72, y, 2.5), (3.72, y, 0)], .06, 10)
+    b = y + sy * 2.0; B = [(-3.72, b, 0), (-3.72, b, 1.9), (3.72, b, 1.9), (3.72, b, 0)]; K.tube("Porecz", [(-3.72, y, .03), (-3.72, b, .03), (3.72, b, .03), (3.72, y, .03)], .03, 5)
+    for q in (((-3.7, b, 0), (3.7, b, 0), (3.7, b, 1.9), (-3.7, b, 1.9)), ((-3.7, b, 1.9), (3.7, b, 1.9), (3.7, y, 2.45), (-3.7, y, 2.45)), ((-3.7, y, 0), (-3.7, b, 0), (-3.7, b, 1.9), (-3.7, y, 2.45)), ((3.7, y, 0), (3.7, b, 0), (3.7, b, 1.9), (3.7, y, 2.45))): K.quad("Siatka_Bramki", *q, 99, uv=True)
+    for i in range(12): x = -33 + 6 * i; K.tube("Stal_Zielona", [(x, sy * 58.4, 0), (x, sy * 58.4, 5.2)], .05, 6)                  # piłkochwyty
+    K.quad("Pilkochwyt", (-33, sy * 58.4, 0), (33, sy * 58.4, 0), (33, sy * 58.4, 5.1), (-33, sy * 58.4, 5.1), 99, uv=True)
+K.phase = "W"
+for c, w in ((21.8, 5.6), (-21.8, 5.6), (6.8, 1.6), (-6.8, 1.6)):                       # ławki: łukowe zadaszenia
+    A = [(-38.9 - 1.9 + .0, 0.0), (-40.9, 1.5), (-40.4, 2.1), (-39.4, 2.35), (-38.6, 2.25)]; A[0] = (-41.0, 0.0)
+    for a, b in zip(A[:-1], A[1:]): q = [(a[0], c - w, a[1]), (a[0], c + w, a[1]), (b[0], c + w, b[1]), (b[0], c - w, b[1])]; K.quad("Lawka", *q); K.quad("Lawka", *q[::-1])
+    for y in (c - w, c + w): K.poly("Lawka", [(a, y, z) for a, z in A] + [(-39.6, y, 0)])
+    n = int(2 * w / .62)
+    for i in range(n): seats.append((-40.2, c - w + .35 + i * .62, .06, math.pi / 2, 1, 9, 0))
+
+# ---------------------------------------------------------------- maszty flagowe, latarnie na placu
+K.phase = "N"
+for i in range(5): x = -9.6 + i * 4.8; K.tube("Stal", [(x, -121, 0), (x, -121, 12)], [.09, .05], 8); K.quad("Flaga", (x + .08, -121, 9.2), (x + 1.7, -121, 9.2), (x + 1.7, -121, 11.8), (x + .08, -121, 11.8), .5, uv="unit")
+LAMP = [(-30, -112), (0, -112), (30, -112), (62, -104), (-68, -106), (-88, -70), (-92, -30), (-92, 15), (92, -70), (94, -25), (94, 20), (92, 62), (70, 104), (-62, 112), (-30, -140), (10, -140), (48, -135)]
+for x, y in LAMP:
+    K.tube("Stal_Ciemna", [(x, y, 0), (x, y, 8.2)], [.1, .06], 6)
+    for k in range(4): a = k * math.pi / 2 + .4; K.tube("Stal_Ciemna", [(x, y, 7.9), (x + .8 * math.cos(a), y + .8 * math.sin(a), 8.1)], .03, 4); K.tube("Lampa", [(x + .8 * math.cos(a), y + .8 * math.sin(a), 8.05), (x + .8 * math.cos(a), y + .8 * math.sin(a), 8.25)], .28, 10)
+
+# ================================================================ zapis
+home = [s for s in seats if s[5] != 9]
+print("KRZESELKA", len(home), "| zachód z łukami do osi:", sum(1 for s in home if s[0] < 0 and (s[5] in (4, 8))), {ORDER[i] if i < 8 else i: sum(1 for s in seats if s[5] == i) for i in range(10)})
+os.makedirs(ROOT + "/build", exist_ok=True); os.makedirs(ROOT + "/public/assets", exist_ok=True)
+a = np.array([s[:4] for s in seats], "<f4"); b = np.array([[s[4], s[5], s[6], 0] for s in seats], "u1")
+open(ROOT + "/public/assets/krzeselka.bin", "wb").write(np.array([len(seats)], "<u4").tobytes() + a.tobytes() + b.tobytes())
+json.dump({"led": LED, "lampy": LAMP, "krzeselka": len(home)}, open(ROOT + "/public/assets/stadion.json", "w"))
+ao = occlusion(K) if "--bez-ao" not in sys.argv else {k: np.ones(len(v)) for k, v in K.v.items()}
+bpy.ops.wm.read_factory_settings(use_empty=True); tris = 0
+for k in sorted(K.v):
+    me = bpy.data.meshes.new(k); me.from_pydata(K.v[k], [], K.f[k]); m = k.split("_", 1)[1]; me.materials.append(bpy.data.materials.get(m) or bpy.data.materials.new(m))
+    vi = np.empty(len(me.loops), int); me.loops.foreach_get("vertex_index", vi)
+    if any(u != (0, 0) for u in K.uv[k]): me.uv_layers.new(name="UV").data.foreach_set("uv", np.array(K.uv[k], "f4")[vi].ravel())
+    c = np.ones((len(K.v[k]), 4), "f4"); c[:, :3] = ao[k][:, None]; me.color_attributes.new("Col", "FLOAT_COLOR", "POINT").data.foreach_set("color", c.ravel())
+    me.polygons.foreach_set("use_smooth", [m in SMOOTH] * len(me.polygons)); me.update(); bpy.context.scene.collection.objects.link(bpy.data.objects.new(k, me)); tris += sum(len(f) - 2 for f in K.f[k])
+print("TROJKATY", tris, "siatek", len(K.v))
+bpy.ops.wm.save_as_mainfile(filepath=ROOT + "/build/stadion.blend")
+bpy.ops.export_scene.gltf(filepath=ROOT + "/build/stadion.raw.glb", export_yup=True, export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_animations=False)

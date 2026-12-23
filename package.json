@@ -1,0 +1,26 @@
+{
+  "name": "stadion-krola",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Stadion Miejski im. Władysława Króla w Łodzi (ŁKS): rekonstrukcja 3D, Blender + three.js",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "model": "blender -b --python tools/build_stadion.py && npm run model:optimize",
+    "model:optimize": "gltf-transform meshopt build/stadion.raw.glb public/assets/stadion.glb --level high",
+    "shots": "node tools/shots.mjs"
+  },
+  "dependencies": {
+    "three": "^0.180.0",
+    "three-mesh-bvh": "^0.9.15"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "^4.5.1",
+    "@types/three": "^0.180.0",
+    "puppeteer-core": "^24.43.1",
+    "typescript": "^5.9.3",
+    "vite": "^5.4.21"
+  }
+}
