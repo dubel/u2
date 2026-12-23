@@ -15,8 +15,9 @@ POKOJE = ([("E", u, 2.2, "GASTRO") for u in (-42.6, -23.8, -5.0, 13.8, 32.6, 42.
           + [("S", u, 2.2, "GASTRO") for u in (-24.1, -5.1, 13.9, 24.1)] + [("S", u, 2.7, "WC") for u in (-17, 2, 19)] + [("N", u, 2.7, "WC") for u in (-17, 2)]
           + [("W", u, 2.2, "GASTRO") for u in (-42.3, -32.9, 32.9, 42.3)] + [("W", u, 2.4, "WC") for u in (-37.6, 37.6)])
 GR, DP = .25, 13.2                                 # grubość ściany promenady, tył pomieszczeń
-Z2, Z3 = 7.09, 10.68                               # klub VIP na poziomie tarasu (rząd 13), loże na poziomie galerii
-DW = 17.2                                          # ściana promenady
+Z2, Z3 = 6.87, 10.68                               # klub VIP na poziomie tarasu (nad 14 rzędami), loże na poziomie galerii
+DW, PRZES = 17.2, 3.0                              # ściana promenady w budynku zachodnim; na pozostałych trybunach cofnięta o PRZES
+def przes(s): return 0 if s == "W" else PRZES
 
 class Budowa:
     def __init__(self, K, side_pt, inward, zr, RC, TREAD, Z_PROM, ORDER, LEN, FX):
@@ -38,8 +39,8 @@ class Budowa:
 
     # ---- wejście z promenady na widownię: drzwi, schody, wyjście w połowie wysokości
     def wejscie(self, s, c):
-        K, zr, T, Zp = self.K, self.zr, self.TREAD, self.Z_PROM; arc = s not in self.LEN; P = lambda d, w, z: self.P(s, c, d, w, z); h = 1.3
-        r0, r1 = 9, 13; fl = Zp; d0, d1 = r0 * T, (r1 + 1) * T       # korytarz płaski: podłoga w poziomie promenady i przejścia przed rzędem 9
+        K, zr, T, Zp = self.K, self.zr, self.TREAD, self.Z_PROM; arc = s not in self.LEN; P = lambda d, w, z: self.P(s, c, d, w, z); h = 1.3; DW = globals()["DW"] + przes(s)
+        r0, r1 = 11, 15; fl = Zp; d0, d1 = r0 * T, (r1 + 1) * T       # korytarz płaski: podłoga w poziomie promenady i przejścia przed rzędem 11
         o, i_ = np.array(P(0, 0, 0)), np.array(P(1, 0, 0)); ku = o - i_; bok = np.array(P(5, 1, 0)) - np.array(P(5, 0, 0)); UP = np.array([0, 0, 1.])
         for m, a, b, z in (("Posadzka", d0, d1, fl), ("Wn_Beton", d1, DW + .02, fl + .012)): self.q(m, [P(a, -h, z), P(a, h, z), P(b, h, z), P(b, -h, z)], UP)
         zs = lambda r: min(zr(r) - .42, 9.3); zc, zd, zg = zs(r1 + 1), 7.35, zr(r1) + 1; top = lambda d: fl + 1.45 + (zg - fl - 1.45) * (d - d0) / (d1 - d0)
@@ -104,9 +105,9 @@ class Budowa:
     @staticmethod
     def kat_h4(r): return min(math.radians(17.6), math.pi / 4 - math.asin(min(.7, 5.45 / r)))
     def klatka(self):
-        K = self.K; K.phase = "N"; Zp = self.Z_PROM; P = lambda u, d, z=None: self.side_pt("N", d, u) if z is None else (*self.side_pt("N", d, u), z); UP = (0, 0, 1)
-        a, b = np.array((-57.6, 86.0)), np.array((-47.2, 90.5)); u = b - a; self.bramka("W1", a, u, 8, (u[1], -u[0])); self.plot([tuple(a), (-48.6, 77.4)], 3.4); self.plot([tuple(b), (-42, 90.0), (-33, 90.0), (-13, 90.0), (-13, 82.3)], 3.4)
-        self.tab("GOŚCIE", (-14.6, 82.32, 2.75), (-1, 0), 1.8, .6)
+        K = self.K; K.phase = "N"; Zp = self.Z_PROM; P0 = lambda u, d, z=None: self.side_pt("N", d, u) if z is None else (*self.side_pt("N", d, u), z); P = lambda u, d, z=None: P0(u, d + PRZES, z); UP = (0, 0, 1)      # P: część za ścianą promenady
+        a, b = np.array((-57.6, 86.0)), np.array((-47.2, 90.5)); u = b - a; self.bramka("W1", a, u, 8, (u[1], -u[0])); self.plot([tuple(a), (-48.6, 77.4)], 3.4); self.plot([tuple(b), (-42, 90.0), (-33, 90.0), (-13, 90.0), (-13, 85.3)], 3.4)
+        self.tab("GOŚCIE", (-14.6, 85.32, 2.75), (-1, 0), 1.8, .6)
         # przejście za elewacją i schody w górę (u rośnie ku zachodowi)
         d0, d1, ua, ub = 17.5, 19.7, 13.6, 17.0; n = 28; run = .3; ue = ub + n * run
         self.q("Wn_Posadzka", [P(ua, d0, .03), P(ub, d0, .03), P(ub, 20.1, .03), P(ua, 20.1, .03)], UP); self.q("Wn_Beton", [P(ua, d0, 4.28), P(ub, d0, 4.28), P(ub, 20, 4.28), P(ua, 20, 4.28)], (0, 0, -1))
@@ -123,9 +124,10 @@ class Budowa:
         for a in range(8): K.tube("Stal_Ciemna", [P(15.4 + a * 2.33, 17.3, Zp + 3.42), P(15.4 + a * 2.33, g, Zp + 3.42)], .025, 4)
         # widownia: szkło na słupkach wzdłuż buforu przy H3 i skosem przy A1, wysoka krata od boiska z żółtą furtką
         zr, T = self.zr, self.TREAD
+        P = P0
         def bok(f):
-            for r in range(26):
-                a, b = f(r * T), f((r + 1) * T); z = zr(r); K.quad("Szklo_Balustrada", (*a, z), (*b, z), (*b, zr(min(25, r + 1)) + 2.3), (*a, z + 2.3), 99); K.tube("Stal", [(*a, z - .3), (*a, z + 2.6)], .035, 5); K.tube("Stal", [(*a, z + 2.3), (*b, zr(min(25, r + 1)) + 2.3)], .025, 4)
+            for r in range(29):
+                a, b = f(r * T), f((r + 1) * T); z = zr(r); K.quad("Szklo_Balustrada", (*a, z), (*b, z), (*b, zr(min(28, r + 1)) + 2.3), (*a, z + 2.3), 99); K.tube("Stal", [(*a, z - .3), (*a, z + 2.6)], .035, 5); K.tube("Stal", [(*a, z + 2.3), (*b, zr(min(28, r + 1)) + 2.3)], .025, 4)
         bok(lambda d: P(14.9, d)); bok(lambda d: self.side_pt("NW", d, self.kat_h4(self.RC + d)))
         A = [P(14.9, .06), P(27.6, .06)]; B = [P(29.4, .06), P(32, .06)] + [self.side_pt("NW", .06, self.kat_h4(self.RC) * k / 2) for k in (1, 2)]; self.plot(A, 2.6, 1.36, krok=1.6); self.plot(B, 2.6, 1.36, krok=1.6)
         for a in (27.6, 29.4): K.tube("Zolty", [P(a, .06, 1.36), P(a, .06, 4.0)], .06, 6)
@@ -136,7 +138,7 @@ class Budowa:
 
     # ---- sklep klubowy U2 ŁKS Store: parter narożnika południowo-wschodniego
     def sklep(self):
-        K = self.K; K.phase = "N"; rad = math.radians; S = lambda d, a, z=None: self.side_pt("SE", d, rad(a)) if z is None else (*self.side_pt("SE", d, rad(a)), z); H = 3.75
+        K = self.K; K.phase = "N"; rad = math.radians; S = lambda d, a, z=None: self.side_pt("SE", d + PRZES, rad(a)) if z is None else (*self.side_pt("SE", d + PRZES, rad(a)), z); H = 3.75
         def luk(m, d0, z0, d1, z1, a0, a1, kier):                # pas łuku; kier: "g" góra, "d" dół, "z" na zewnątrz, "w" do środka
             n = max(1, math.ceil((a1 - a0) / 5))
             for i in range(n):
@@ -337,7 +339,7 @@ class Budowa:
         """tunele narożne: wjazd techniczny z placu na murawę; beton, brama dwuskrzydłowa, drzwi, oprawy, koryta kablowe, odwodnienie"""
         K = self.K; H = 4.36
         for s in ("NE", "NW", "SW", "SE"):
-            K.phase = "W" if "W" in s else "N"; P = lambda d, w, z: self.P(s, 0, d, w, z); bok = np.array(P(5, 1, 0)) - np.array(P(5, 0, 0)); ku = np.array(P(0, 0, 0)) - np.array(P(1, 0, 0)); UP = (0, 0, 1)
+            K.phase = "W" if "W" in s else "N"; P = lambda d, w, z: self.P(s, 0, d * 8.7 / 6.4 if d < 6.4 else 8.7 + (d - 6.4) * 14.3 / 13.6, w, z); bok = np.array(P(5, 1, 0)) - np.array(P(5, 0, 0)); ku = np.array(P(0, 0, 0)) - np.array(P(1, 0, 0)); UP = (0, 0, 1)
             for a, b in ((0, 6.4), (6.4, 11.2), (11.2, 15.8), (15.8, 20.4)): self.q("Posadzka" if b < 7 else "Wn_Beton", [P(a, -3.98, .015), P(a, 3.98, .015), P(b, 3.98, .015), P(b, -3.98, .015)], UP)
             for d in (.5, 6.8, 19.7): self.q("Kratka", [P(d, -3.98, .02), P(d, 3.98, .02), P(d + .22, 3.98, .02), P(d + .22, -3.98, .02)], UP)               # odwodnienie liniowe
             for w in (-2.6, 2.6): self.q("Oznak_Biale", [P(1.2, w - .05, .021), P(1.2, w + .05, .021), P(19.4, w + .05, .021), P(19.4, w - .05, .021)], UP)
@@ -384,7 +386,7 @@ class Budowa:
         K = self.K; Zp = self.Z_PROM; UP = np.array([0, 0, 1.])
         for s, u, hw, typ in POKOJE:
             K.phase = "W" if s == "W" else "N"; ku = np.array(self.side_pt(s, 1, 0)) - np.array(self.side_pt(s, 0, 0)); k3 = np.array([*ku, 0]); wz = np.array(self.side_pt(s, 0, 1)) - np.array(self.side_pt(s, 0, 0)); b3 = np.array([*wz, 0])
-            P = lambda d, w, z=0: (*self.side_pt(s, d, u + w), Zp + z); D2 = DW - GR; H = 2.9; pr = (-ku[1], ku[0])          # pr: w prawo dla patrzącego na ścianę z promenady
+            sh = przes(s); P = lambda d, w, z=0: (*self.side_pt(s, d + sh, u + w), Zp + z); D2 = DW - GR; H = 2.9 if sh else 2.45; pr = (-ku[1], ku[0])          # pr: w prawo dla patrzącego na ścianę z promenady
             def ob(m, d0, d1, w0, w1, z0, z1, **k): K.obox(m, P((d0 + d1) / 2, (w0 + w1) / 2)[:2], wz, abs(w1 - w0) / 2, abs(d1 - d0) / 2, Zp + z0, Zp + z1, **k)
             sc, po, su = {"GASTRO": ("Wn_Biala", "Wn_Posadzka", "Wn_Biala"), "WC": ("Wn_Plytka", "Wn_Posadzka", "Wn_Biala"), "RODZINNY": ("Wn_Arlekin", "Wn_Trawa", "Wn_Beton")}[typ]
             self.q(po, [P(DP, -hw, .012), P(DW, -hw, .012), P(DW, hw, .012), P(DP, hw, .012)], UP); self.q(sc, [P(DP, -hw), P(DP, hw), P(DP, hw, H), P(DP, -hw, H)], k3)
@@ -403,7 +405,7 @@ class Budowa:
                 for i in range(12): a, b = i * math.pi / 6, (i + 1) * math.pi / 6; self.q("Wn_Czerwona" if i % 2 else "Wn_Biala", [R(a, .001), R(a, .7), R(b, .7), R(b, .001)], k3)
                 K.tube("Profil", [R(i * math.pi / 12, .72) for i in range(25)], .03, 4); K.tube("Profil", [P(DP + .1, 0, 0), P(DP + .1, 0, 1.45)], .04, 5)
                 continue
-            self.q(su, [P(DP, -hw, H), P(DP, hw, H), P(D2, hw, H), P(D2, -hw, H)], -UP); self.mur(s, sc, u - hw, u + hw, D2, Zp, Zp + H, tyl=True)
+            self.q(su, [P(DP, -hw, H), P(DP, hw, H), P(D2, hw, H), P(D2, -hw, H)], -UP); self.mur(s, sc, u - hw, u + hw, D2 + sh, Zp, Zp + H, tyl=True)
             if typ == "GASTRO":
                 for sg in (-1, 1): self.q("Panel_Jasny", [P(D2, sg * 1.5, 1.0), P(DW, sg * 1.5, 1.0), P(DW, sg * 1.5, 2.35), P(D2, sg * 1.5, 2.35)], -sg * b3)
                 self.q("Panel_Jasny", [P(D2, -1.5, 2.35), P(DW, -1.5, 2.35), P(DW, 1.5, 2.35), P(D2, 1.5, 2.35)], -UP)
@@ -444,7 +446,7 @@ class Budowa:
     # ---- trasy: [x, y, z] w układzie sceny; z orientacyjne (kamera i tak stoi na podłożu)
     def trasy(self):
         zr, T, Zp, X = self.zr, self.TREAD, self.Z_PROM, self.X; O = self.ORDER; Lf = lambda s: (-self.LEN[s], self.LEN[s]) if s in self.LEN else (0, math.pi / 2)
-        out = {}; DR = 19.4
+        out = {}; DR = 22.4; dr = lambda s: 19.4 if s == "W" else DR
         brama = {"W4": ("SE", 1, -1, [(31.63, -112), (31.63, -103.4)]), "W5": ("SW", -1, -1, [(-32.07, -112), (-32.07, -103.4)]), "W3": ("NE", 1, 1, [(14, 111), (14, 98.53), (30, 98.53)]), "W2": ("NW", -1, 1, [(-16, 111), (-16, 98.53), (-30, 98.53)])}
         for g, lista in BRAMY.items():
             if g == "W1": continue
@@ -458,21 +460,21 @@ class Budowa:
                     if k % 8 == j: break
                     k += kr; a, b = Lf(O[k % 8]); u = a if kr > 0 else b
                 if S == "H3":                      # obok klatki gości: zewnętrznym pasem promenady
-                    szer = [(self.side_pt(a, 24.3, b)) for a, b in cel if a == "NW" or b > 14.5] + [self.side_pt("N", 24.0, 12.8), self.side_pt("N", 19.4, 12.6), self.side_pt("N", 19.4, 9.5)]
-                else: szer = [self.side_pt(a, DR, b) for a, b in cel]
+                    szer = [(self.side_pt(a, 25.0, b)) for a, b in cel if a == "NW" or b > 14.5] + [self.side_pt("N", 25.0, 12.8), self.side_pt("N", DR, 12.6), self.side_pt("N", DR, 9.5)]
+                else: szer = [self.side_pt(a, dr(a), b) for a, b in cel]
                 pts = [(*p, z) for p, z in zip(start, zs)] + [(*p, Zp) for p in szer]; P = lambda d, w, z: self.P(s, 0 if arc else c, d, w, z)
-                if arc: R = 12; pts += [P(17.5, 0, Zp), P(6.9, 0, Zp), P(6.9, 4.65, Zp), P(R * T + .1, 4.65, zr(R)), P(R * T + .15, 7.2, zr(R))]
-                else: R = 5; pts += [P(17.5, .07, Zp), P(6.8, .07, Zp), P(R * T + .2, .07, zr(R)), P(R * T + .18, 3.2, zr(R))]
+                if arc: R = 14; pts += [P(20.5, 0, Zp), P(9.15, 0, Zp), P(9.15, 4.65, Zp), P(R * T + .1, 4.65, zr(R)), P(R * T + .15, 7.2, zr(R))]
+                else: R = 5; pts += [P(17.5 + przes(s), .07, Zp), P(9.1, .07, Zp), P(R * T + .2, .07, zr(R)), P(R * T + .18, 3.2, zr(R))]
                 out[S] = {"brama": g, "p": [[round(float(v), 2) for v in q] for q in pts], "rzad": R + 1}
         N = lambda u, d, z: (*self.side_pt("N", d, u), z); u8 = np.array((10.4, 4.5)) / math.hypot(10.4, 4.5); w1 = np.array((-57.6, 86.0)) + u8 * 6.025; n1 = np.array((u8[1], -u8[0])); f = lambda b: (*(w1 + n1 * b), 0); R = 5
-        pts = [(-66, 99, 0), f(-5), f(1.6), (-44, 87.6, 0), (-20, 87.6, 0), N(14.6, 24.6, 0), N(14.6, 18.6, 0), N(16.9, 18.6, 0), N(25.5, 18.6, Zp), N(26.6, 18.9, Zp), N(28.57, 19.3, Zp), N(28.57, 17.5, Zp), N(28.57, 6.8, Zp), N(28.5, R * T + .2, zr(R)), N(25.3, R * T + .18, zr(R))]
+        pts = [(-66, 99, 0), f(-5), f(1.6), (-44, 87.6, 0), (-20, 87.6, 0), N(14.6, 25.4, 0), N(14.6, 21.6, 0), N(16.9, 21.6, 0), N(25.5, 21.6, Zp), N(26.6, 21.9, Zp), N(28.57, 22.3, Zp), N(28.57, 20.5, Zp), N(28.57, 9.1, Zp), N(28.5, R * T + .2, zr(R)), N(25.3, R * T + .18, zr(R))]
         out["H4"] = {"brama": "W1", "p": [[round(float(v), 2) for v in q] for q in pts], "rzad": R + 1}
-        Sk = lambda d, a: (*self.side_pt("SE", d, math.radians(a)), 0); out["SKLEP"] = {"brama": "PARTER", "p": [[round(float(v), 2) for v in q] for q in [(66, -104, 0), Sk(27, 23.6), Sk(23, 21.9), Sk(18.6, 21.9), Sk(17.2, 20.6), Sk(14.2, 21.4), Sk(13.4, 21.9)]]}
+        Sk = lambda d, a: (*self.side_pt("SE", d, math.radians(a)), 0); out["SKLEP"] = {"brama": "PARTER", "p": [[round(float(v), 2) for v in q] for q in [(66, -104, 0), Sk(30, 23.6), Sk(26, 21.9), Sk(21.6, 21.9), Sk(20.2, 20.6), Sk(17.2, 21.4), Sk(16.4, 21.9)]]}
         L_ = lambda s, d, u, z=Zp: (*self.side_pt(s, d, u), z); luk = lambda s, d, a, b: [L_(s, d, math.radians(a + (b - a) * i / 6)) for i in range(7)]; zap = lambda l: [[round(float(v), 2) for v in q] for q in l]
         st = lambda sx: [(31.63 * sx, -112, 0), (31.63 * sx, -103.4, 0), (33.8 * sx, -98, 0), (35.2 * sx, -98, 0), (42.2 * sx, -98, Zp / 2), (43.2 * sx, -98, Zp / 2), (50.6 * sx, -98, Zp), (53.5 * sx, -93.5, Zp)]
-        wc = lambda s, u, hw: [L_(s, d, u - hw / 2) for d in (18.6, 16.4, 15.1, 16.4, 18.6)]
-        out["PROMENADA"] = {"brama": "PROMENADA", "p": zap(st(1) + luk("SE", 19.4, 50, 90) + [L_("E", 19.0, -47), L_("E", 18.7, -42.6), *wc("E", -35.5, 2.7), L_("E", 19.4, -28.2), L_("E", 18.7, -23.8), L_("E", 19.4, 0), L_("E", 19.4, 28.2), L_("E", 18.7, 37.6), L_("E", 15.6, 37.6)])}
-        out["OBWÓD"] = {"brama": "PROMENADA", "p": zap(st(-1) + luk("SW", 19.4, 50, 90) + [L_("S", 19.4, -28), L_("S", 19.4, 28)] + luk("SE", 19.4, 0, 90) + [L_("E", 19.4, -48), L_("E", 19.4, 48)] + luk("NE", 19.4, 0, 90) + [L_("N", 19.4, 28 * -1), L_("N", 19.4, 0)])}
+        wc = lambda s, u, hw: [L_(s, d, u - hw / 2) for d in (21.6, 19.4, 18.1, 19.4, 21.6)]
+        out["PROMENADA"] = {"brama": "PROMENADA", "p": zap(st(1) + luk("SE", 22.4, 50, 90) + [L_("E", 22.0, -47), L_("E", 21.7, -42.6), *wc("E", -35.5, 2.7), L_("E", 22.4, -28.2), L_("E", 21.7, -23.8), L_("E", 22.4, 0), L_("E", 22.4, 28.2), L_("E", 21.7, 37.6), L_("E", 18.6, 37.6)])}
+        out["OBWÓD"] = {"brama": "PROMENADA", "p": zap(st(-1) + luk("SW", 22.4, 50, 90) + [L_("S", 22.4, -28), L_("S", 22.4, 28)] + luk("SE", 22.4, 0, 90) + [L_("E", 22.4, -48), L_("E", 22.4, 48)] + luk("NE", 22.4, 0, 90) + [L_("N", 22.4, 28 * -1), L_("N", 22.4, 0)])}
         t_ = lambda d: (*self.P("NE", 0, d, 0), 0); out["WJAZD"] = {"brama": "PARTER", "p": [[round(float(v), 2) for v in q] for q in [t_(38), t_(22), t_(11), t_(-1.5), t_(-9), (18, 30, 0)]]}
         D = lambda *l: [[round(X(d), 2), y, z] for d, y, z in l]; pietro = lambda a, b: [(30.2, -10.3, a), (31, -10.3, a), (34.3, -10.3, (a + b) / 2), (35, -10.3, (a + b) / 2), (35, -12.1, (a + b) / 2), (34.3, -12.1, (a + b) / 2), (31, -12.1, b), (30.2, -12.1, b)]
         out["VIP"] = {"brama": "VIP", "p": D((46, 1.7, 0), (36.5, 1.7, 0), (33, 1.7, 0), (28.6, 1.7, 0), (28.2, -10.3, 0), *pietro(0, 3.56), *pietro(3.56, Z2), (28.4, -11, Z2), (27, -5, Z2), (23.5, 0, Z2), (20, 5.5, Z2), (17.4, 7.5, Z2), (14, 7.5, Z2), (12.4, 6.2, Z2), (12.3, 0.2, Z2))}

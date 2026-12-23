@@ -82,14 +82,14 @@ const LAMPY = /* glsl */`
   vec3 lampy(vec3 w, vec3 n) {
     vec2 a = abs(w.xz), q = a - vec2(32., 52.2), m = max(q, 0.); float L = length(m), d = L + min(max(q.x, q.y), 0.) - 10.; if (d > 38. || d < -30.) return vec3(0.);
     vec2 g = (L > 0. ? m / L : q.x > q.y ? vec2(1., 0.) : vec2(0., 1.)) * vec2(w.x < 0. ? -1. : 1., w.z < 0. ? -1. : 1.); vec3 s = vec3(0.);
-    { vec3 l = vec3(g.x * (20.9 - d), 15.5 - w.y, g.y * (20.9 - d)); float r = length(l), nad = smoothstep(-3.2, -.6, w.y - 1.35 - .56 * max(d, 0.)) * max(smoothstep(21.7, 21.2, d), smoothstep(12.5, 14.5, w.y));
+    { vec3 l = vec3(g.x * (25.6 - d), 18.7 - w.y, g.y * (25.6 - d)); float r = length(l), nad = smoothstep(-2.6, -.4, w.y - 1.35 - .39 * max(d, 0.) - .218 * max(d - 8.7, 0.)) * max(smoothstep(26.3, 25.95, d), smoothstep(15., 16.9, w.y));
       s += vec3(.97, .98, 1.) * 4.6 * nad * (max(dot(n, l) / r, 0.) + .18) / (r + 4.);
-      s += vec3(1., .96, .88) * .34 * (1. - nad) * (.7 + .5 * max(n.y, 0.)) * step(6.3, d) * step(d, 17.25) * smoothstep(4.6, 4.7, w.y) * step(w.y, 11.); }   // oprawy na ścianach wejść
+      s += vec3(1., .96, .88) * .34 * (1. - nad) * (.7 + .5 * max(n.y, 0.)) * step(9.4, d) * step(d, 20.25) * smoothstep(4.6, 4.7, w.y) * step(w.y, 11.6); }   // oprawy na ścianach wejść
 
-    if (d > 17. && d < 28. && !(w.x < 0. && a.y < 50.4)) {
-      float t = q.x > 0. && q.y > 0. ? 0. : cos((q.x > q.y ? w.z : w.x) * .99733); vec3 l = vec3(g.x * (17.55 - d), 8.4 - w.y, g.y * (17.55 - d)); float r = length(l);
-      s += vec3(1., .90, .74) * (4.4 + 1.3 * t) * smoothstep(4.5, 4.66, w.y) * smoothstep(14., 10.5, w.y) * (w.y < 11.1 || n.y < -.5 || abs(n.y) < .2 && d < 21.72 ? 1. : 0.) * (max(dot(n, l) / r, 0.) + .3) / (r + 1.1);
-      l = vec3(g.x * (23.4 - d), 4.1 - w.y, g.y * (23.4 - d)); r = length(l); s += vec3(1., .86, .66) * 2.4 * step(19.9, d) * smoothstep(4.5, 4.35, w.y) * (max(dot(n, l) / r, 0.) + .3) / (r + 1.2); }
+    if (d > 20. && d < 29. && !(w.x < 0. && a.y < 50.4)) {
+      float t = q.x > 0. && q.y > 0. ? 0. : cos((q.x > q.y ? w.z : w.x) * .99733); vec3 l = vec3(g.x * (20.55 - d), 8.4 - w.y, g.y * (20.55 - d)); float r = length(l);
+      s += vec3(1., .90, .74) * (4.4 + 1.3 * t) * smoothstep(4.5, 4.66, w.y) * smoothstep(15.6, 12., w.y) * (w.y < 11.6 || n.y < -.5 || abs(n.y) < .2 && d < 26.93 ? 1. : 0.) * (max(dot(n, l) / r, 0.) + .3) / (r + 1.1);
+      l = vec3(g.x * (25.2 - d), 4.1 - w.y, g.y * (25.2 - d)); r = length(l); s += vec3(1., .86, .66) * 2.4 * step(22.9, d) * smoothstep(4.5, 4.35, w.y) * (max(dot(n, l) / r, 0.) + .3) / (r + 1.2); }
     return s; }`;
 export function latka(m: THREE.MeshStandardMaterial, o: { wzor?: string; po?: string; budowa?: boolean; aoWierzch?: boolean; wnetrze?: boolean; lampy?: boolean; klucz: string }) {
   m.onBeforeCompile = (s) => {
@@ -137,6 +137,7 @@ function murawa() {
     vec3 oko = normalize(cameraPosition - w); float kier = dot(normalize(oko.xz + 1e-4), vec2(1., 0.)) * .5 + .75;
     vec3 g = mix(vec3(.052, .128, .020), vec3(.082, .150, .026), szum(p / 7.)); g *= .86 + .28 * szum(p / 19. + 4.);
     if (gra) g *= 1. + .20 * pas * kier; g = mix(mix(vec3(.045, .125, .038), vec3(.056, .142, .042), szum(p * 2.)), g, gra_);
+    g *= mix(vec3(1.10, 1.17, .86), vec3(1.42, 1.52, .80), uNoc);     // soczysta zieleń; nocą jaskrawsza, jak pod jupiterami
     alb = g * mix(mix(1., lum, .35), lum, gra_); alb = mix(alb, vec3(.80), linie(p) * .93);` });
   const o = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { o.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('varying vec3 vSwiat;', `uniform sampler2D tTrawa; varying vec3 vSwiat;`).replace('void main() {', `${LINIE}\nvoid main() {`); };
   return m;

@@ -3,13 +3,13 @@ import type { Miejsca } from './krzesla';
 import { los, zajete } from './kibice';
 /** Oprawa z meczu otwarcia (22.04.2022, wzór: zdjęcie z trybuny północnej): kartoniada biel-czerwień-biel na wschodzie, południu
  *  i obu łukach południowych (zachodni do ok. 3/4), na południu sektorówka „ŁKS” trzymana nad głowami. */
-const KROK = .8, KRAW = 62.4, zr = (r: number) => 1.35 + .4 * r + .0032 * r * r;            // jak w builderze: posadzka rzędu
-const PLACHTA = { x: 29.6, r0: 2.2, r1: 24.6, nad: 2.02 };
+const KROK = .87, KRAW = 62.4, zr = (r: number) => 1.35 + .34 * r + .19 * Math.max(0, r - 10);            // jak w builderze: posadzka rzędu
+const PLACHTA = { x: 29.6, r0: 2.2, r1: 27.4, nad: 2.02 };
 /** barwa kartonu: 0 biały, 1 czerwony, -1 brak */
 export function karton(m: Miejsca, i: number) {
   const s = m.dane[i * 4 + 1], r = m.dane[i * 4 + 2], x = m.poz[i * 4], y = m.poz[i * 4 + 1]; if (s !== 0 && s !== 5 && s !== 6 && s !== 7) return -1;
-  if (s === 6 && Math.abs(x) < PLACHTA.x + .3 && r >= 2 && r <= 24) return -1;
-  const fala = .9 * Math.sin(y * .33) * (s === 0 ? 1 : 0), czerw = r >= 10 + fala && r <= 17 + fala * .5;
+  if (s === 6 && Math.abs(x) < PLACHTA.x + .3 && r >= 2 && r <= 27) return -1;
+  const fala = .9 * Math.sin(y * .33) * (s === 0 ? 1 : 0), czerw = r >= 11 + fala && r <= 19 + fala * .5;
   if (s === 5) { const f = Math.atan2(-x - 32, -y - 52.2) / (Math.PI / 2) + (los(i * 7 + 3) - .5) * .12; if (f > (czerw ? .7 : .86)) return -1; }
   return los(i * 29 + 5) < .88 ? (czerw ? 1 : 0) : -1;
 }

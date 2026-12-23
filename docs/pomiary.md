@@ -8,15 +8,18 @@ Punkt odniesienia 51.758950825 N, 19.426292 E; oś boiska obrócona o 130,88° o
 | Boisko | 105 × 68 m | dane publiczne, OSM, ortofotomapa | wysoka |
 | Obrys dachu | wschód 78,4, zachód 81,5, północ i południe 99 m od środka | ortofotomapa 0,1 m, poprawka na pochylenie zdjęcia | wysoka (ok. 0,5 m) |
 | Dźwigary | 46 sztuk, moduł 12,6 m, z tego 17 z etapu 2015 | ortofotomapa; liczba 17 podana w publikacjach | wysoka |
-| Leje membrany | 8,7 m od krawędzi, w środku pola | ortofotomapa | wysoka |
-| Głębokość i krzywizna lejów | 5,6 m | zdjęcia od spodu i z drona | średnia |
+| Leje membrany | 8,9 m od krawędzi, na zachodzie 11,2 m; w środku pola, tuż nad wierzchem wieńca | ortofotomapa, potwierdzone na zdjęciach obiema kamerami | wysoka |
+| Głębokość lejów | 3,2 m, dół obręczy ok. 18,9 m; wachlarz prętów do węzła na wieńcu | zdjęcia od południa i wschodu | średnia (ok. 0,5 m) |
 | Wysokość dachu | 25,8 m w najwyższym miejscu; zewnętrzna krawędź 21,5 m | 25,82 m z publikacji; krawędź ze zdjęć | pierwsza wysoka, druga średnia |
-| Promenada, wieniec | 4,75 m i 14,3 m | zdjęcia (skala z karetki i ludzi); promenada w poziomie wejść na widownię | średnia, zgodność z rzędem 9 dobra |
-| Widownia | 26 rzędów po 0,80 m, promień łuków 10 m | ortofotomapa, zdjęcia | średnia |
-| Krzesełka | 18 195 w modelu, 18 029 oficjalnie | rozstaw 0,508 m przyjęty, wycięte wejścia | różnica 0,9% |
-| Etap 2015 | ok. 5800 w modelu, 5700 oficjalnie | jak wyżej | dobra |
-| Napis ŁKS ŁÓDŹ na wschodniej | litery 10 rzędów, cień z czarnych krzesełek: jedno w prawo, rząd w dół; ŁKS rzędy 15–24, ŁÓDŹ 3–12 | zdjęcia z 2022 r., film | położenie dobre, pojedyncze krzesełka przybliżone |
-| Przeplatanka na pozostałych trybunach | pełny pas tuż nad wejściami (rzędy 13–17), dalej rozkład losowy | zdjęcia | przybliżenie, nie krzesełko po krzesełku |
+| Promenada, wieniec | 4,75 m; wieniec 14,85–17,0 m, lico 27 m od pierwszego rzędu, na południu wysunięte do 28,9 m | położenie kamery odtworzone ze zdjęcia trybun (linie boiska) i zdjęcia elewacji południowej (węzły okapu) | wierzch wieńca wysoka, wysunięcie na południu szacunek |
+| Słupy nad wieńcem | oś 26,4 m od pierwszego rzędu, głowice ok. 19,5 m | te same dwa zdjęcia (19,0 i 20,0 m) | średnia (ok. 0,5 m) |
+| Stopy zastrzałów na prostych | 4,7 m do środka od krawędzi dachu | zdjęcie elewacji południowej | południe dobra, reszta przez analogię |
+| Widownia | 29 rzędów po 0,87 m; spadek 0,34 m do rzędu 11, wyżej 0,53 m; promień łuków 10 m | rzędy policzone na zdjęciu wschodu i północy; głębokość rzędu z ortofotomapy z poprawką na pochylenie | liczba wysoka, głębokość ok. 0,03 m, wysokości ok. 0,5 m |
+| Schody na widowni | nad wejściem dwa biegi z blokiem krzesełek pośrodku, w połowie sektora wąskie przejście | zdjęcia | proste wysoka, łuki i zachód przez analogię |
+| Krzesełka | 19 332 w modelu, 18 029 oficjalnie | rozstaw 0,508 m przyjęty, wycięte wejścia i schody | **nadmiar 7%**; nie znamy wszystkich miejsc bez krzesełek (np. platforma kamer na południu) |
+| Etap 2015 | ok. 5980 w modelu, 5700 oficjalnie | jak wyżej, trybuna zachodnia z galerią i oba łuki | nadmiar 5% |
+| Napis ŁKS ŁÓDŹ na wschodniej | litery 10 rzędów, cień z czarnych krzesełek: jedno w prawo, rząd w dół; ŁKS rzędy 17–26, ŁÓDŹ 3–12 | zdjęcia z 2022 r., film | położenie dobre, pojedyncze krzesełka przybliżone |
+| Przeplatanka na pozostałych trybunach | dwa pełne rzędy 14 i 15, dalej rozkład losowy coraz rzadszy (rzędy 8–20) | zdjęcia | przybliżenie, nie krzesełko po krzesełku |
 | Elewacja zachodnia | podział szkła, „ŁÓDŹ”, pionowe pasy | zdjęcia | dobra |
 | Biurowiec północny | obrys z ortofotomapy, 18 m wysokości | brak zdjęcia elewacji | **elewacja zmyślona** |
 | Sektory, bramy W2–W5, wejście VIP i Skybox | układ i przypisanie sektorów | oficjalny plan klubu | układ wysoka, położenie co do metra średnia |
@@ -32,16 +35,16 @@ Punkt odniesienia 51.758950825 N, 19.426292 E; oś boiska obrócona o 130,88° o
 | Parkingi P3, P4, P5, miejsca przy hali | rzędy z planu, szerokość 2,5 m | plan | rzędy średnia, liczba miejsc przybliżona |
 | Słup energetyczny przy murze | (52; 123), wysokość 45 m | OpenStreetMap, Street View | miejsce wysoka, wysokość szacunek |
 | Al. Unii, ścieżka rowerowa, mur od lasu | osie z danych, jezdnia 8,6 m | OpenStreetMap, plan, Street View | przebieg wysoka, szerokości szacunek |
-| Wejścia na sektory | 1 na sektor, płaski korytarz z promenady bez schodów, wyjście przed rzędem 9, nadproże pod rzędem 14; tak samo nad tunelami narożnymi | uwaga użytkownika znającego stadion, zdjęcia z 2022 r. (wyjście F2, trybuna zachodnia) | poziom wysoka, liczba rzędów ok. 1 |
+| Wejścia na sektory | 1 na sektor, płaski korytarz z promenady bez schodów, wyjście na poziomie rzędu 11, nadproże pod rzędem 17; tak samo nad tunelami narożnymi | uwaga użytkownika znającego stadion, zdjęcia z 2022 r. (wyjście F2, trybuna zachodnia) | wysoka |
 | Strefa VIP: wystrój | czarne sufity z lampami, oś czasu, loże ze stołem i lamelami, szatnia z pomarańczowymi siedziskami | filmy ŁKS TV, lkslodz.pl/skybox | średnia |
 | Strefa VIP: rzuty pomieszczeń, klatka schodowa, tunel, położenie szatni | hol 32 × 11 m, klub 53 × 21 m, loże 4,2 × 6 m | dopasowane do bryły; znane tylko: 18 lóż po ok. 25 m², jedna podwójna, 2. piętro | **przyjęte, nie zmierzone** |
 | Jupitery: oprawa | rama z trzema listwami LED na jarzmie, ok. 1,2 × 1,0 m | zdjęcia z kwietnia 2022 | kształt wysoka, wymiary szacunek |
 | Jupitery: górny rząd na okapie wschodu i zachodu | 4 grupy po 26 | zdjęcia dzienne i nocne | układ wysoka, liczba ok. 1–2 sztuk |
 | Jupitery: dolny pomost pod dachem | ciąg przez długie trybuny i łuki do drugiego dźwigara krótkich trybun; po 17 opraw na pole, 15 w łuku, 5 na końcu krótkiej trybuny | zdjęcia, północ i wschód widoczne wprost | układ wysoka, liczba średnia; południe i łuki zachodnie przez symetrię |
 | Kierunki poszczególnych opraw i miejsca głośników | wachlarz odczytany z obrotu opraw na zdjęciu | zdjęcia | przybliżenie |
-| Oprawa z meczu otwarcia: podział na pasy, zasięg kartoniady, położenie sektorówki | wschód, południe, łuki południowe; czerwień w rzędach 11–18 | zdjęcie z trybuny północnej | wysoka; łuk północno-wschodni poza kadrem, bez kartonów |
+| Oprawa z meczu otwarcia: podział na pasy, zasięg kartoniady, położenie sektorówki | wschód, południe, łuki południowe; czerwień w rzędach 12–20 | zdjęcie z trybuny północnej | wysoka; łuk północno-wschodni poza kadrem, bez kartonów |
 | Napis na sektorówce | „Największa Łodzi duma” | odczyt z nieostrego zdjęcia | średnia |
-| Oprawy na głowicach słupów: biały naświetlacz i ciepła lampa obok | u nas na każdym słupie, z 15,5 m | film z meczu ŁKS – Jagiellonia | rodzaj i miejsce średnia, liczba i moc szacunek |
+| Oprawy na głowicach słupów: biały naświetlacz i ciepła lampa obok | u nas na każdym słupie, z 18,7 m | film z meczu ŁKS – Jagiellonia | rodzaj i miejsce średnia, liczba i moc szacunek |
 | Osobne podświetlenie w samych lejach | nie dodane | na filmach nie widać opraw w leju; jaśnieje od opraw ze słupów i od murawy | średnia |
 | Czarne oznaczenia sektorów nad wyjściami na trybuny | wschód potwierdzony: F2, F3 | film „Stadium Tour”, listopad 2024 | F2 i F3 wysoka, reszta **przez analogię** |
 | Wejście na sektor: schodkowy strop, oprawy liniowe, krata | | raport ŁKS TV z kwietnia 2022, zdjęcia klubu | rodzaj dobra, wymiary szacunek |
