@@ -16,6 +16,7 @@ def grade(im):                                     # ortofotomapa jest zamglona:
     a = np.asarray(im).astype("f4"); a = np.clip((a - 22) / 215, 0, 1) ** 1.18; g = a.mean(2, keepdims=True); return Image.fromarray(((g + (a - g) * 1.12).clip(0, 1) * 255).astype("u1"))
 grade(deshadow(wide, H)).save(A + "grunt_daleko.webp", quality=80); grade(deshadow(hr, 120)).resize((2048, 2048), Image.LANCZOS).save(A + "grunt_blisko.webp", quality=84)
 W = json.load(open(R + "/data/osm/budynki.json"))["ways"]; Z = json.load(open(R + "/data/zielen.json"))["elements"]; D = json.load(open(R + "/data/osm/drogi.json"))["ways"]
+import strefa
 LV = {"apartments": 15, "residential": 12, "retail": 5, "commercial": 9, "garage": 2.8, "garages": 2.8, "shed": 2.6, "house": 7, "industrial": 7, "train_station": 9, "school": 10, "roof": 4.5}
 blds = []; spec = {}
 for w in W:
@@ -37,24 +38,25 @@ for e in Z:
 for b in blds: d.polygon([px(p) for p in b["p"]], fill=0, outline=0)
 for w in D: d.line([px(p) for p in S([{"lat": a, "lon": b} for a, b in w["geometry"]])], fill=0, width=9)
 x, y, r = spec["atlas"]; d.ellipse([*px((x - r - 14, y + r + 14)), *px((x + r + 14, y - r - 14))], fill=0); d.polygon([px(p) for p in spec["hala"]], fill=0)
-d.polygon([px(p) for p in ((-104, -128), (90, -128), (90, 112), (-104, 128))], fill=0); d.polygon([px(p) for p in S(next(e for e in geo.OSM if e["id"] == 456381386)["geometry"])], fill=0, outline=0)
+strefa.maska(A + "nawierzchnie.webp", spec["atlas"]); d.polygon([px(p) for p in strefa.PLAC], fill=0, outline=0); d.ellipse([*px((46, 129)), *px((58, 117))], fill=0); d.polygon([px(p) for p in S(next(e for e in geo.OSM if e["id"] == 456381386)["geometry"])], fill=0, outline=0)
 mk = np.asarray(M.filter(ImageFilter.MinFilter(5))); lum = np.asarray(wide.resize((N, N)).convert("L").filter(ImageFilter.GaussianBlur(2)))
 trees = []
-def add(x, y, s): trees.append([round(x, 1), round(y, 1), round(s, 2), rnd.randrange(4)])
+def add(x, y, s): trees.append([round(float(x), 1), round(float(y), 1), round(s, 2), rnd.randrange(4)])
 g = 6.6
 for i in range(int(2 * H / g)):
     for j in range(int(2 * H / g)):
         x, y = -H + (i + .5 + rnd.uniform(-.42, .42)) * g, -H + (j + .5 + rnd.uniform(-.42, .42)) * g; c, q = int(x + H), int(H - y)
         if 0 <= c < N and 0 <= q < N and mk[q, c] and lum[q, c] < 96: add(x, y, rnd.uniform(.78, 1.25))
 k = len(trees)
+_z = Image.new("L", (N, N), 0); _d = ImageDraw.Draw(_z); _d.polygon([px(p) for p in strefa.PLAC], fill=255)
+for q in strefa.ZIELEN[:5]: _d.polygon([px(p) for p in q], fill=0)
+for p in strefa.UNII: _d.line([px(q) for q in p], fill=255, width=11)
+zakaz = lambda x, y: _z.getpixel((int(min(N - 1, x + H)), int(min(N - 1, max(0, H - y))))) > 0
 for e in Z:
     if e["type"] == "node":
         x, y = geo.to_scene(e["lat"], e["lon"])
-        if abs(x) < H and abs(y) < H and not (abs(x) < 82 and abs(y) < 108): add(x, y, rnd.uniform(.5, .85))
-for i in range(20): 
-    x = -56 + i * 5.6
-    if abs(x) > 14: add(x, -127, .28)                # szpaler przed trybuną południową
-for y in np.arange(-150, 260, 9.5):                  # al. Unii: rząd wzdłuż chodnika (korony na ortofotomapie)
-    if y < -110 or y > 70: add(99 + rnd.uniform(-2, 2) - max(0, y - 90) * .02, y, rnd.uniform(.55, .8))
-json.dump({"budynki": blds, "atlas": spec["atlas"], "hala": spec["hala"], "drzewa": trees, "drogi": [{"p": S([{"lat": a, "lon": b} for a, b in w["geometry"]]), "k": w["tags"].get("highway")} for w in D]}, open(A + "otoczenie.json", "w"), separators=(",", ":"))
+        if abs(x) < H and abs(y) < H and not zakaz(x, y): add(x, y, rnd.uniform(.5, .85))
+for x, y, q in ((97, 60, .8), (98.5, 47, .95), (94, 33, .72), (97.5, 21, .9), (95, 11, .66), (99, 3, .85), (94, -9, .7), (97.5, -19, .95), (92, -31, .62), (91, 72, .6), (93, -47, .5), (-114, -38, .5), (-107, -62, .55), (-108, -70, .45)): add(x, y, q)      # pas przy al. Unii i trawniki, korony z ortofotomapy
+for y in np.arange(-150, -96, 11): add(strefa.unii_x(y) + 9, y, rnd.uniform(.55, .8))
+json.dump({"budynki": blds, "atlas": spec["atlas"], "hala": spec["hala"], "drzewa": trees, "drogi": [{"p": S([{"lat": a, "lon": b} for a, b in w["geometry"]]), "k": w["tags"].get("highway")} for w in D if "Unii" not in w["tags"].get("name", "")], "auta": strefa.auta()}, open(A + "otoczenie.json", "w"), separators=(",", ":"))
 print("budynki", len(blds), "las", k, "drzewa", len(trees), "wielokąty", ok, spec)

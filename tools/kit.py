@@ -4,7 +4,7 @@ from collections import defaultdict
 import numpy as np
 
 SMOOTH = {"Stal", "Membrana", "Lej"}
-NO_AO = {"Membrana", "Szklo_Dach"}            # przepuszczają światło; nie zasłaniają nieba w pełni
+NO_AO = {"Membrana", "Szklo_Dach", "Szklo_Okno"}            # przepuszczają światło; nie zasłaniają nieba w pełni
 
 class Kit:
     def __init__(self):
@@ -43,7 +43,7 @@ class Kit:
     def tube(self, m, pts, r, n=8, caps=False):
         pts = [np.array(p, float) for p in pts]; k = self.key(m); rings = []
         for i, p in enumerate(pts):
-            d = pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]; d /= np.linalg.norm(d)
+            d = pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]; L = np.linalg.norm(d); assert L > 1e-6, ("rurka zawraca w punkcie", m, pts); d /= L      # NaN zawiesza liczenie AO
             h = np.array([0, 0, 1.0]) if abs(d[2]) < .95 else np.array([1.0, 0, 0]); s = np.cross(d, h); s /= np.linalg.norm(s); t = np.cross(s, d)
             b = len(self.v[k]); rr = r[i] if hasattr(r, "__len__") else r
             for a in range(n):
@@ -62,12 +62,13 @@ def _dirs(n=40):
     return o
 def _work(rng):
     from mathutils import Vector
-    solid, veil, P, N, D = _S; out = np.empty(rng[1] - rng[0], "f4")
+    solid, veil, P, N, D, W = _S; out = np.empty(rng[1] - rng[0], "f4")
     for q, i in enumerate(range(*rng)):
         n = Vector(N[i]); p = Vector(P[i]) + n * .06
         h = Vector((0, 0, 1)) if abs(n.z) < .9 else Vector((1, 0, 0)); s = n.cross(h).normalized(); t = n.cross(s); v = 0.0
         for a, b, c in D:
             d = s * a + t * b + n * c
+            if W[i]: h1 = solid.ray_cast(p, d, 4.5)[3]; v += .24 * (1.0 if h1 is None else (h1 / 4.5) ** .6); continue
             hit = solid.ray_cast(p, d, 90.0)
             if hit[0] is None:
                 e = 1.0 if d.z > -.02 else .30                       # niebo / odbicie od gruntu
@@ -83,22 +84,24 @@ def occlusion(kit):
     sv, sf, vv, vf = [], [], [], []
     for k in kit.v:
         m = k.split("_", 1)[1]; V, F = (vv, vf) if m in NO_AO else (sv, sf)
-        if m in ("Siatka",): continue
+        if m in ("Siatka", "Siatka_Drobna", "Kolizja", "Oznak_Biale", "Oznak_Niebieskie", "Ogrodzenie", "Tablice", "Herb", "Herb_Tlo", "Napis_Stadion"): continue
         b = len(V); V.extend(kit.v[k]); F.extend(tuple(i + b for i in f) for f in kit.f[k])
     solid, veil = BVHTree.FromPolygons(sv, sf), BVHTree.FromPolygons(vv, vf)
     P, N, back = [], [], []; seen = {}
+    W = []                                                       # wnętrza (Wn_*): zamiast nieba krótki zasięg, ciemne kąty i styki
     for k in kit.v:
-        V = np.array(kit.v[k])
+        if "_Oznak" in k: continue                               # farba na ziemi: bez liczenia
+        wn = "_Wn_" in k; V = np.array(kit.v[k])
         for fi, f in enumerate(kit.f[k]):
             q = V[list(f)]; c = q.mean(0); n = np.cross(q[1] - q[0], q[2] - q[0]) if len(f) > 3 and np.linalg.norm(q[1] - q[0]) > 1e-6 else np.cross(q[1] - q[0], q[-1] - q[0])
             L = np.linalg.norm(n); n = n / L if L > 1e-9 else np.array([0, 0, 1.0])
             for vi, p in zip(f, q):
-                s = p + (c - p) * .12; kk = (*np.round(s, 1), *np.round(n, 1)); i = seen.get(kk)
-                if i is None: i = seen[kk] = len(P); P.append(tuple(s)); N.append(tuple(n))
+                s = p + (c - p) * .12; kk = (*np.round(s, 1), *np.round(n, 1), wn); i = seen.get(kk)
+                if i is None: i = seen[kk] = len(P); P.append(tuple(s)); N.append(tuple(n)); W.append(wn)
                 back.append((k, vi, i))
-    _S = (solid, veil, P, N, _dirs()); n = len(P); st = 1500
+    _S = (solid, veil, P, N, _dirs(), W); n = len(P); st = 1500
     with mp.get_context("fork").Pool(max(2, os.cpu_count() - 4)) as pool: R = np.concatenate(pool.map(_work, [(i, min(n, i + st)) for i in range(0, n, st)]))
     acc = {k: np.zeros((len(kit.v[k]), 2)) for k in kit.v}
     for k, vi, i in back: acc[k][vi] += (R[i], 1)
     print("AO: próbek", n)
-    return {k: a[:, 0] / np.maximum(a[:, 1], 1) for k, a in acc.items()}
+    return {k: np.ones(len(a)) if "_Oznak" in k else a[:, 0] / np.maximum(a[:, 1], 1) for k, a in acc.items()}

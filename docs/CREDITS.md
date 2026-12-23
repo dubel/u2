@@ -12,4 +12,11 @@
 Herb klubu i napisy są odrysowane (`src/napisy.ts`); herb jest znakiem ŁKS Łódź. Zdjęcia, na których wzorowano model,
 należą do autorów i nie wchodzą do repozytorium (`zdjecia/` jest ignorowane).
 
+Wzór wnętrz, wejść i napisu (tylko oglądane): [Stadium Guide](https://www.youtube.com/watch?v=3_r2FLWyrRE), [StylKibica](https://www.youtube.com/watch?v=5eUwkcCgOJk),
+[ŁKS TV](https://www.youtube.com/watch?v=xZ94bRDjezU), [REMBA TV](https://www.youtube.com/watch?v=E7axHhz8J0o), [Otwarcie lóż](https://www.youtube.com/watch?v=AVD06laPB48),
+[FAQ i plan stadionu](https://lkslodz.pl/bilety/faq/), [Skybox](https://lkslodz.pl/skybox/).
+
 Opis konstrukcji: builderpolska.pl, sztuka-architektury.pl, modernizacjaroku.org.pl, whitemad.pl, uml.lodz.pl, lkslodz.pl, Wikipedia.
+- `data/strefa.json`, `public/assets/nawierzchnie.webp`, układ parkingów i ulic: © OpenStreetMap contributors, ODbL.
+- Sklep, sektor gości i strefa wschodnia odrysowane na podstawie obejrzanych zdjęć (lodz.pl, radiolodz.pl, lkslodz.pl), filmu z YouTube i Google Street View; żaden z tych materiałów nie jest w repozytorium.
+- Światło nocne, wejścia i promenada (tylko oglądane): [mecz ŁKS – Jagiellonia](https://www.youtube.com/watch?v=_lXj_KHGJQI), [Stadium Tour](https://www.youtube.com/watch?v=P7VT5rFMxTg), [vlog TS Podbeskidzie](https://www.youtube.com/watch?v=bKusCEOfyLc), raporty z budowy ŁKS TV: [listopad 2021](https://www.youtube.com/watch?v=0kAPsGuxWT4), [styczeń 2022](https://www.youtube.com/watch?v=8WMWjQFs7is), [kwiecień 2022](https://www.youtube.com/watch?v=siUokyJXW4A), [mapa cateringu klubu](https://lkslodz.pl/kibice/catering/).

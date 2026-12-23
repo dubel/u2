@@ -16,7 +16,7 @@ const PORY: Record<Pora, Ustaw> = {
     zenit: 0x2f6fbd, horyzont: 0xc6dcf0, przySloncu: 0xffffff, chmury: 0.52, chmuraJasna: 0xffffff, chmuraCien: 0x9db2c6, gwiazdy: 0, niebo: 1.0 },
   zachod: { slonce: kierunek(292, 7.5), barwa: 0xffb074, moc: 4.2, env: 1.5, ekspozycja: 1.05, mgla: 0xcfae9f, gestosc: 0.0008,
     zenit: 0x35507f, horyzont: 0xe9b79c, przySloncu: 0xffc37a, chmury: 0.6, chmuraJasna: 0xffb48a, chmuraCien: 0x6d5b78, gwiazdy: 0, niebo: 0.8 },
-  noc: { slonce: kierunek(160, 38), barwa: 0x9fb8ff, moc: 0.14, env: 0.5, ekspozycja: 0.72, mgla: 0x0a0f1a, gestosc: 0.0011,
+  noc: { slonce: kierunek(160, 38), barwa: 0x9fb8ff, moc: 0.14, env: 0.55, ekspozycja: 0.84, mgla: 0x0a0f1a, gestosc: 0.0011,
     zenit: 0x03060f, horyzont: 0x1c2233, przySloncu: 0x26324d, chmury: 0.35, chmuraJasna: 0x1a2030, chmuraCien: 0x080b14, gwiazdy: 1, niebo: 1 }
 };
 
@@ -72,8 +72,8 @@ export class Swiatlo {
     q.sun.value.copy(u.slonce); for (const [k, v] of [['zenit', u.zenit], ['horyzont', u.horyzont], ['przy', u.przySloncu], ['jasna', u.chmuraJasna], ['cien', u.chmuraCien]] as const) q[k].value.setHex(v);
     q.chmury.value = u.chmury; q.gwiazdy.value = u.gwiazdy; q.moc.value = u.niebo;
     this.slonce.color.setHex(u.barwa); this.slonce.intensity = u.moc; this.slonce.position.copy(u.slonce).multiplyScalar(300); this.slonce.castShadow = !noc;
-    this.reflektory.forEach((l) => { l.visible = noc; l.intensity = noc ? 5200 : 0; });
-    this.odbicie.intensity = noc ? 0.95 : p === 'dzien' ? 1.7 : 1.3; this.odbicie.groundColor.setHex(noc ? 0x4f7a35 : 0xb5ab96);   // odbite od płyty, zeszklone przez membranę
+    this.reflektory.forEach((l) => { l.visible = noc; l.intensity = noc ? 5600 : 0; });
+    this.odbicie.intensity = noc ? 1.15 : p === 'dzien' ? 1.7 : 1.3; this.odbicie.groundColor.setHex(noc ? 0x7d8a68 : 0xb5ab96);   // odbite od płyty, zeszklone przez membranę
     const f = this.scene.fog as THREE.FogExp2; f.color.setHex(u.mgla); f.density = u.gestosc;
     if (!this.env[p]) { q.dol.value = 1; const s = new THREE.Scene(); s.add(new THREE.Mesh(this.niebo.geometry, this.niebo.material)); this.env[p] = this.pmrem.fromScene(s, 0.02, 1, 5000).texture; q.dol.value = 0; }
     this.scene.environment = this.env[p]!; this.scene.environmentIntensity = u.env; this.renderer.toneMappingExposure = u.ekspozycja;

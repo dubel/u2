@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { bandy, herb, napisLodz, napisStadion, telebim } from './napisy';
+import { bandy, baner, herb, historia, napisLodz, napisStadion, szyld, tablice, telebim } from './napisy';
+
+export interface Trasa { brama: string; p: [number, number, number][]; rzad?: number }
+export interface Opisy { lampy: [number, number][]; tablice: string[]; siatka: [number, number]; trasy: Record<string, Trasa> }
 
 /** wspólne uniformy materiałów: kierunek słońca (prześwit membrany), noc, pokaz świateł, wysokość budowy (etap 2022) */
 export const U = { uSun: { value: new THREE.Vector3() }, uSunColor: { value: new THREE.Color() }, uNoc: { value: 0 }, uCzas: { value: 0 }, uPokaz: { value: 0 }, uBudowa: { value: 100 }, tBeton: { value: null as THREE.Texture | null }, tTrawa: { value: null as THREE.Texture | null }, uLampy: { value: [] as THREE.Vector2[] } };
@@ -12,11 +15,11 @@ const SZKLO = { metalness: 0.0, roughness: 0.08, envMapIntensity: 1.5 };
 const MATY: Record<string, Opis> = {
   Beton: { color: 0xa9a7a2, roughness: 0.88, wzor: 'float b = beton(w, n); alb *= .72 + .42 * b;' },
   Beton_Schody: { color: 0x9c9a95, roughness: 0.9, wzor: 'float b = beton(w, n); alb *= .72 + .42 * b;' },
-  Beton_Spod: { color: 0x9a9894, roughness: 0.9, wzor: 'float b = beton(w, n); alb *= .7 + .42 * b;' },
+  Beton_Spod: { color: 0x9a9894, roughness: 0.9, wzor: 'float b = beton(w, n); alb *= .7 + .42 * b; alb *= vec3(1.0, .97, 1.1);' },
   Beton_Plyta: { color: 0x9b9992, roughness: 0.85, wzor: 'float b = beton(w, n); alb *= .76 + .36 * b; vec2 q = vec2(abs(n.x) > .5 ? w.z : w.x, w.y); alb *= 1. - .35 * (fuga(q.x / 3.1, .012 / 3.1 * 2.) + fuga(q.y / 2.6, .02));' },
   Posadzka: { color: 0xa5a39d, roughness: 0.9, wzor: 'float b = beton(w, n); alb *= .74 + .4 * b;' },
   Zolty: { color: 0xd8a92c, roughness: 0.8 }, Ciemny: { color: 0x15171a, roughness: 0.9 },
-  Sciana_Promenady: { color: 0x4c5055, roughness: 0.8, wzor: 'alb *= 1. - .3 * fuga(w.y / 1.3, .012);', po: 'e += vec3(1., .82, .58) * uNoc * .22 * smoothstep(9.5, 5., w.y);' },
+  Sciana_Promenady: { color: 0x6b6e72, roughness: 0.8, wzor: 'alb *= 1. - .3 * fuga(w.y / 1.3, .012);' },
   Elewacja: { color: 0x8d8b86, roughness: 0.85, wzor: 'alb *= .74 + .4 * beton(w, n);', po: 'e += vec3(1., .82, .58) * uNoc * .1;' },
   Brama: { color: 0x3c4146, roughness: 0.6, wzor: 'alb *= .85 + .15 * step(.12, fract(w.y * 4.));' },
   Panel: { color: 0x54585c, roughness: 0.48, metalness: 0.25, wzor: 'vec2 q = vec2(abs(n.x) > abs(n.z) ? w.z : w.x, w.y); alb *= .94 + .1 * hash(floor(vec2(q.x / 2.5, q.y / .85))); alb *= 1. - .5 * max(fuga(q.x / 2.5, .008), fuga(q.y / .85, .02)) * step(abs(n.y), .5);' },
@@ -35,13 +38,31 @@ const MATY: Record<string, Opis> = {
   Blacha: { color: 0xe7ebee, roughness: 0.38, metalness: 0.15, wzor: 'alb *= .9 + .1 * smoothstep(-.6, .7, sin(uvM.y * 21.)) * clamp(1.4 - fwidth(uvM.y) * 7., 0., 1.);', po: 'e += vec3(1., .12, .16) * uPokaz * fala(w) * .5;' },
   Lawka: { color: 0xc9d23a, roughness: 0.35, side: THREE.DoubleSide, transparent: true, opacity: 0.9 },
   Reflektor: { color: 0x2a2d30, roughness: 0.5, po: 'e += vec3(.93, .97, 1.) * uNoc * 14. * step(.5, abs(n.x)) * step(n.x * w.x, 0.) * smoothstep(.12, .3, abs(fract(w.z * 1.) - .5) + .12);' },
+  Lampa_Biala: { color: 0xd9dcdf, roughness: 0.4, po: 'e += vec3(.95, .98, 1.) * uNoc * 11.;' },
   Lampa: { color: 0xd9d9d4, roughness: 0.5, po: 'e += vec3(1., .78, .45) * uNoc * 6.;' },
+  // wnętrza: światło opraw jako emisja ściany, żeby nie mnożyć lamp; kształt daje przesłonięcie z Blendera
+  ...Object.fromEntries(Object.entries({ Biala: [0xe9e7e2], Szara: [0x85878a], Ciemna: [0x24262a], Czarny: [0x141517], Czerwona: [0xb3101f], Pomarancz: [0xe08a1c], Skora: [0xb9b2a8],
+    Posadzka: [0x8b8d8f, 'alb *= .9 + .12 * szum(w.xz * 1.7); alb *= 1. - .25 * max(fuga(w.x / .6, .006), fuga(w.z / .6, .006));'],
+    Drewno: [0x8f6a48, 'vec2 q = vec2(w.z / 1.4, w.x / .16); q.x += hash(vec2(floor(q.y), 1.)); alb *= .74 + .4 * hash(floor(q)) + .12 * szum(vec2(w.z * 3., w.x * 40.)); alb *= 1. - .4 * fuga(q.y, .03);'],
+    Beton: [0x8f8d88, 'alb *= .7 + .45 * beton(w, n);'], Trawa: [0x3f7a22, 'alb *= .55 + .6 * szum(w.xz * 34.);'], Limonka: [0x86d422], Drewno_Sciana: [0x9a6a3e, 'alb *= .35 + .65 * step(.3, fract(w.x / .07));'], Stol: [0x9c7146, 'alb *= .85 + .25 * szum(vec2(w.x * 3., w.z * 30.));'],
+    Plytka: [0xb4b5b4, 'vec2 q = vec2(abs(n.x) > abs(n.z) ? w.z : w.x, w.y - 4.755) / vec2(.6, .6); alb *= (.94 + .08 * hash(floor(q))) * (1. - .3 * max(fuga(q.x, .008), fuga(q.y, .008)));'],
+    Arlekin: [0xffffff, 'vec2 q = vec2((abs(n.x) > abs(n.z) ? w.z : w.x) / .8, (w.y - 4.755) / 1.25); float k = mod(floor(q.x + q.y) + 2. * floor(q.x - q.y) + 300., 3.); alb = k < .5 ? vec3(.66, .02, .04) : k < 1.5 ? vec3(.86, .85, .82) : vec3(.62, .52, .38);'], Lustro: [0x76838a],
+    Sufit: [0x2a2c2f, 'vec2 q = fract(w.xz / .3); alb *= .25 + .9 * (1. - step(.16, q.x) * step(.16, q.y));'], Kuchnia: [0xd8c9a8, 'vec2 q = vec2(abs(n.x) > abs(n.z) ? w.z : w.x, w.y); alb *= .45 + .55 * hash(floor(q / vec2(.5, .42)));']
+  } as Record<string, [number, string?]>).map(([k, [color, wzor]]) => ['Wn_' + k, { color, roughness: k === 'Posadzka' || k === 'Drewno' ? 0.35 : 0.75, envMapIntensity: 0.12, wzor, po: 'e += alb * (.16 + .92 * clamp(vAo / .24, 0., 1.)) * (n.y < -.5 ? .8 : abs(n.x) > .5 ? .9 : 1.);' }])),
+  Wn_Neon: { color: 0xff2030, po: 'e += vec3(1.9, .06, .10);' },
+  Trawa_Szt: { color: 0x3f7a22, roughness: 1, wzor: 'alb *= .7 + .5 * szum(w.xz * 30.);' }, Kratka: { color: 0x3a3d40, roughness: .6, metalness: .5, wzor: 'alb *= .35 + .65 * step(.4, fract((w.x + w.z) * 18.));' },
+  Oznak_Biale: { color: 0xd9d8d2, roughness: .85, wzor: 'alb *= .72 + .34 * szum(w.xz * 6.);', polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }, Oznak_Niebieskie: { color: 0x35557d, roughness: .85, wzor: 'alb *= .78 + .3 * szum(w.xz * 3.);', polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 },
+  Krawez: { color: 0xa19e96, roughness: .92, wzor: 'alb *= .8 + .25 * szum(w.xz * 4.);' }, Zywoplot: { color: 0x2d4a1c, roughness: 1, wzor: 'float q = szum(w.xz * 7. + w.y * 5.) * szum(w.zx * 19. - w.y * 11.); alb *= .35 + 1.9 * q;' },
+  Mur: { color: 0x9d9c97, roughness: .92, wzor: 'float s = abs(n.x) > abs(n.z) ? w.z : w.x; alb *= (.74 + .4 * beton(w, n)) * (1. - .4 * fuga(w.y / .5, .03)) * (.92 + .12 * hash(floor(vec2(s / 2.4, w.y / .5))));' },
+  Blacha_Perf: { color: 0x9da1a4, roughness: .5, metalness: .35, side: THREE.DoubleSide, wzor: 'float s = dot(w.xz, normalize(vec2(-n.z, n.x))); vec2 q = vec2(s, w.y) / .09; q.x += .5 * mod(floor(q.y), 2.); float o = length(fract(q) - .5), k = clamp(1. - 2. * max(fwidth(q.x), fwidth(q.y)), 0., 1.); alb *= mix(.74, .4 + .6 * smoothstep(.26, .32, o), k); alb *= 1. - .45 * max(fuga(s / 1.5, .008), fuga((w.y - 4.6) / 1.65, .01));' },
+  Wn_Swiatlo: { color: 0xffffff, po: 'e += vec3(1., .96, .88) * 2.2;' },
+  Szklo_Okno: { color: 0x1c2830, metalness: 0, roughness: 0.06, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.1 },
   Flaga: { color: 0xffffff, roughness: 0.9, side: THREE.DoubleSide, wzor: 'alb = uvM.y < .34 || uvM.y > .67 ? vec3(.9) : vec3(.66, .015, .035);' }
 };
 function MEM() {   // prześwit słońca, poświata wnętrza nocą, pokaz świateł
   return /* glsl */`float spod = gl_FrontFacing ? 0. : 1.; float up = max(uSun.y, 0.) * .75 + .15;
     e += alb * uSunColor * up * mix(0., .30, spod) * vec3(1.06, 1., .88) * (1. - uNoc);
-    e += alb * uNoc * mix(vec3(.010, .012, .016), vec3(.22, .235, .255), spod) * (.7 + .6 * smoothstep(1., 9., uvM.y));
+    e += alb * uNoc * mix(vec3(.010, .012, .016), vec3(.20, .20, .195), spod) * (.8 + .4 * smoothstep(1., 9., uvM.y));
     e += vec3(1., .06, .10) * uPokaz * fala(w) * mix(1.1, .7, spod);`;
 }
 const WSPOLNE = /* glsl */`
@@ -53,7 +74,22 @@ const WSPOLNE = /* glsl */`
   float beton(vec3 w, vec3 n) { vec2 p = abs(n.y) > .5 ? w.xz : (abs(n.x) > abs(n.z) ? w.zy : w.xy); float d = dot(texture2D(tBeton, p / 2.4).rgb, vec3(.333)); return mix(d * 1.35, .62, .25) + .22 * (szum(p * .35) - .5) - (abs(n.y) < .5 ? .10 * szum(vec2(p.x * 3., p.y * .25)) : 0.); }
   float fala(vec3 w) { float a = atan(w.z, w.x); return pow(.5 + .5 * sin(a * 3. - uCzas * 3.2 + length(w.xz) * .05), 3.) + .35 * step(.82, hash(vec2(floor(a * 7.32), floor(uCzas * 5.)))); }`;
 
-export function latka(m: THREE.MeshStandardMaterial, o: { wzor?: string; po?: string; budowa?: boolean; aoWierzch?: boolean; klucz: string }) {
+/** Oprawy nocne bez lamp three.js: naświetlacze na głowicach słupów (widownia, leje, spód membrany), oprawy liniowe na ścianie promenady, lampy pod promenadą.
+ *  Każdy ciąg opraw to linia równoległa do obrysu niecki; odległość od obrysu liczona analitycznie (prostokąt 32 x 52,2 m z łukiem 10 m). */
+const LAMPY = /* glsl */`
+  vec3 lampy(vec3 w, vec3 n) {
+    vec2 a = abs(w.xz), q = a - vec2(32., 52.2), m = max(q, 0.); float L = length(m), d = L + min(max(q.x, q.y), 0.) - 10.; if (d > 38. || d < -30.) return vec3(0.);
+    vec2 g = (L > 0. ? m / L : q.x > q.y ? vec2(1., 0.) : vec2(0., 1.)) * vec2(w.x < 0. ? -1. : 1., w.z < 0. ? -1. : 1.); vec3 s = vec3(0.);
+    { vec3 l = vec3(g.x * (20.9 - d), 15.5 - w.y, g.y * (20.9 - d)); float r = length(l), nad = smoothstep(-3.2, -.6, w.y - 1.35 - .56 * max(d, 0.)) * max(smoothstep(21.7, 21.2, d), smoothstep(12.5, 14.5, w.y));
+      s += vec3(.97, .98, 1.) * 4.6 * nad * (max(dot(n, l) / r, 0.) + .18) / (r + 4.);
+      s += vec3(1., .96, .88) * .34 * (1. - nad) * (.7 + .5 * max(n.y, 0.)) * step(6.3, d) * step(d, 17.25) * smoothstep(4.6, 4.7, w.y) * step(w.y, 11.); }   // oprawy na ścianach wejść
+
+    if (d > 17. && d < 28. && !(w.x < 0. && a.y < 50.4)) {
+      float t = q.x > 0. && q.y > 0. ? 0. : cos((q.x > q.y ? w.z : w.x) * .99733); vec3 l = vec3(g.x * (17.55 - d), 8.4 - w.y, g.y * (17.55 - d)); float r = length(l);
+      s += vec3(1., .90, .74) * (4.4 + 1.3 * t) * smoothstep(4.5, 4.66, w.y) * smoothstep(11.4, 9.2, w.y) * (max(dot(n, l) / r, 0.) + .3) / (r + 1.1);
+      l = vec3(g.x * (23.4 - d), 4.1 - w.y, g.y * (23.4 - d)); r = length(l); s += vec3(1., .86, .66) * 2.4 * step(19.9, d) * smoothstep(4.5, 4.35, w.y) * (max(dot(n, l) / r, 0.) + .3) / (r + 1.2); }
+    return s; }`;
+export function latka(m: THREE.MeshStandardMaterial, o: { wzor?: string; po?: string; budowa?: boolean; aoWierzch?: boolean; wnetrze?: boolean; lampy?: boolean; klucz: string }) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     const inst = '\n#ifdef USE_INSTANCING\n wp = instanceMatrix * wp;\n #endif\n';
@@ -67,14 +103,15 @@ export function latka(m: THREE.MeshStandardMaterial, o: { wzor?: string; po?: st
         vAo = 1.;
       #endif
       }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${WSPOLNE}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${WSPOLNE}${o.lampy ? LAMPY : ''}`)
       .replace('#include <color_fragment>', `
         ${o.budowa ? 'if (vSwiat.y > uBudowa + 1.2 * szum(vSwiat.xz * .6)) discard;' : ''}
         { vec3 alb = diffuseColor.rgb; vec3 w = vSwiat; vec3 n = normalize(vNorm); vec2 uvM = vUvM; ${o.wzor ?? ''} diffuseColor.rgb = alb; }`)
       .replace('#include <emissivemap_fragment>', `
         { vec3 e = vec3(0.); vec3 alb = diffuseColor.rgb; vec3 w = vSwiat; vec3 n = normalize(vNorm); vec2 uvM = vUvM; ${o.po ?? ''}
+          ${o.lampy ? 'if (uNoc > 0.) e += alb * lampy(w, gl_FrontFacing ? n : -n) * uNoc * clamp(.35 + vAo * 1.6, 0., 1.);' : ''}
           ${o.budowa ? 'e += vec3(1., .10, .08) * 3. * smoothstep(1.1, 0., abs(uBudowa - w.y)) * step(uBudowa, 40.);' : ''} totalEmissiveRadiance += e; }`)
-      .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= vAo; reflectedLight.indirectSpecular *= mix(vAo * vAo, vAo, .3);`);
+      .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= vAo; reflectedLight.indirectSpecular *= mix(vAo * vAo, vAo, .3);${o.wnetrze ? ' reflectedLight.directDiffuse *= 0.; reflectedLight.directSpecular *= 0.;' : ''}`);
   };
   m.customProgramCacheKey = () => `sk-${o.klucz}-${o.budowa ? 1 : 0}`;
   return m;
@@ -103,25 +140,29 @@ function murawa() {
   return m;
 }
 
-const NIE_RZUCA = /Szklo|Siatka|Pilkochwyt|Herb|Napis|Telebim|Banda|Murawa|Zolty|Flaga|Lampa/;
-export async function wczytajStadion(onProgress: (f: number) => void) {
+const NIE_RZUCA = /Kolizja|Oznak|Krawez|Kratka|Trawa_Szt|Ogrodzenie|Tablice|Wn_|Szklo|Siatka|Pilkochwyt|Herb|Napis|Telebim|Banda|Murawa|Zolty|Flaga|Lampa/;
+export async function wczytajStadion(opisy: Opisy, onProgress: (f: number) => void) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), tl = new THREE.TextureLoader();
   const t = async (u: string, srgb = true) => { const x = await tl.loadAsync(u); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 8; if (srgb) x.colorSpace = THREE.SRGBColorSpace; return x; };
   const [gltf, b, g] = await Promise.all([loader.loadAsync('assets/stadion.glb', (e) => onProgress(e.total ? e.loaded / e.total : 0.5)), t('assets/tex/beton.webp'), t('assets/tex/trawa.webp')]);
   U.tBeton.value = b; U.tTrawa.value = g;
   const etapN = new THREE.Group(), etapW = new THREE.Group(), kolizje: THREE.Mesh[] = [], pasy: THREE.Texture[] = []; const root = new THREE.Group(); root.add(etapW, etapN);
   const cache = new Map<string, THREE.Material>();
-  const siatka = (oczko: number, kolor: number, mocne: number, ukos: boolean) => new THREE.ShaderMaterial({
+  const siatka = (oczko: number, kolor: number, mocne: number, ukos: boolean, prety = false) => new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: { kolor: { value: new THREE.Color(kolor) }, uNoc: U.uNoc },
     vertexShader: 'varying vec3 w; varying vec3 v; void main(){ vec4 p = modelMatrix * vec4(position,1.); w = p.xyz; vec4 m = viewMatrix * p; v = m.xyz; gl_Position = projectionMatrix * m; }',
     fragmentShader: `varying vec3 w; varying vec3 v; uniform vec3 kolor; uniform float uNoc; void main(){ vec3 n = normalize(cross(dFdx(w), dFdy(w))); vec2 p = abs(n.y) > .7 ? w.xz : vec2(abs(n.x) > abs(n.z) ? w.z : w.x, w.y); ${ukos ? 'p = vec2(p.x + p.y * .58, p.x - p.y * .58);' : ''}
-      p /= ${oczko.toFixed(3)}; vec2 f = fwidth(p), a = abs(fract(p) - .5); vec2 l = smoothstep(.5 - ${mocne.toFixed(3)} - f, vec2(.5 - ${mocne.toFixed(3)}), a); float x = max(l.x, l.y); float sr = ${(mocne * 4).toFixed(3)}; float g = clamp(max(f.x, f.y) * 1.6, 0., 1.);
+      p /= ${oczko.toFixed(3)}; vec2 f = fwidth(p), a = abs(fract(p) - .5); vec2 l = smoothstep(.5 - ${mocne.toFixed(3)} - f, vec2(.5 - ${mocne.toFixed(3)}), a); float x = ${prety ? 'l.x' : 'max(l.x, l.y)'}; float sr = ${(mocne * 4).toFixed(3)}; float g = clamp(max(f.x, f.y) * 1.6, 0., 1.);
       gl_FragColor = vec4(kolor * mix(1., .35, uNoc), mix(x * .85, sr, g)); }` });
   const mat = (nazwa: string, budowa: boolean): THREE.Material => {
     const k = nazwa + budowa; if (cache.has(k)) return cache.get(k)!; let m: THREE.Material;
     const znak = (map: THREE.Texture, noc: number, extra: THREE.MeshStandardMaterialParameters = {}) => latka(new THREE.MeshStandardMaterial({ map, roughness: 0.6, transparent: true, alphaTest: 0.02, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0, ...extra }), { klucz: nazwa, budowa, po: `totalEmissiveRadiance *= 0.; e += diffuseColor.rgb * diffuseColor.a * (uNoc * ${noc.toFixed(2)});` });
+    const wewn = (map: THREE.Texture, moc = .85) => latka(new THREE.MeshStandardMaterial({ map, roughness: 0.6, transparent: true, alphaTest: 0.05, polygonOffset: true, polygonOffsetFactor: -2 }), { klucz: 'wnobraz' + moc, budowa, po: `e += diffuseColor.rgb * ${moc.toFixed(2)};` });
     if (nazwa === 'Murawa') m = murawa();
     else if (nazwa === 'Siatka') m = siatka(0.16, 0x7d8285, 0.045, true);
+    else if (nazwa === 'Siatka_Drobna') m = siatka(0.06, 0x7d8387, 0.06, false);
+    else if (nazwa === 'Ogrodzenie') m = siatka(0.115, 0x6d7276, 0.11, false, true);
+    else if (nazwa === 'Tablice') m = wewn(tablice(opisy.tablice, opisy.siatka), .45); else if (nazwa === 'Wn_TV') m = wewn(telebim()); else if (nazwa === 'Wn_Szyld') m = wewn(szyld(), .95); else if (nazwa === 'Wn_Historia' || nazwa === 'Wn_Baner' || nazwa === 'Wn_Herb') m = wewn(nazwa === 'Wn_Herb' ? herb() : nazwa === 'Wn_Baner' ? baner() : historia());
     else if (nazwa === 'Siatka_Bramki') m = siatka(0.12, 0xf0f0f0, 0.06, false);
     else if (nazwa === 'Pilkochwyt') m = siatka(0.14, 0x2c7a46, 0.022, false);
     else if (nazwa === 'Herb') m = znak(herb(), 1.1); else if (nazwa === 'Napis_Stadion') m = znak(napisStadion(), 1.6);
@@ -130,18 +171,19 @@ export async function wczytajStadion(onProgress: (f: number) => void) {
     else if (nazwa === 'Banda' || nazwa === 'Telebim') {
       const x = nazwa === 'Banda' ? bandy() : telebim(); if (nazwa === 'Banda') { x.repeat.set(1 / 33, 1 / 0.95); pasy.push(x); }
       m = new THREE.MeshBasicMaterial({ map: x, color: new THREE.Color(0.75, 0.75, 0.75) });
-    } else { const { wzor, po, ...p } = MATY[nazwa] ?? { color: 0xff00ff }; if (!MATY[nazwa]) console.warn('brak materiału', nazwa); m = latka(new THREE.MeshStandardMaterial(p), { wzor, po, budowa, aoWierzch: /Membrana|Blacha|Flaga/.test(nazwa), klucz: nazwa }); }
+    } else { const { wzor, po, ...p } = MATY[nazwa] ?? { color: 0xff00ff }; if (!MATY[nazwa] && nazwa !== 'Kolizja') console.warn('brak materiału', nazwa); m = latka(new THREE.MeshStandardMaterial(p), { wzor, po, budowa, wnetrze: nazwa.startsWith('Wn_'), lampy: !/^(Wn_|Szklo|Fasada|Lampa|Reflektor|Flaga)/.test(nazwa), aoWierzch: /Membrana|Blacha|Flaga/.test(nazwa), klucz: nazwa }); }
     m.name = nazwa; cache.set(k, m); return m;
   };
   gltf.scene.updateMatrixWorld(true); const siatki: THREE.Mesh[] = []; gltf.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) siatki.push(o as THREE.Mesh); });
   for (const o of siatki) {
     const nazwa = (o.material as THREE.Material).name, N = (o.name || o.parent!.name).startsWith('N_'), stale = /Murawa|Banda|Bramk|Pilkochwyt|Stal_Zielona/.test(nazwa);
     const s = new THREE.Mesh(o.geometry, mat(nazwa, N && !stale)); s.name = o.name; s.applyMatrix4(o.matrixWorld);
+    if (nazwa === 'Kolizja') { s.updateMatrixWorld(); kolizje.push(s); continue; }
     if (/Membrana|Blacha|Flaga/.test(nazwa) && o.geometry.attributes.uv) o.geometry.setAttribute('uv1x', o.geometry.attributes.uv);
     const c = o.geometry.attributes.color; if (c && (s.material as THREE.MeshStandardMaterial).isMeshStandardMaterial) (s.material as THREE.MeshStandardMaterial).vertexColors = true;
-    s.castShadow = !NIE_RZUCA.test(nazwa); s.receiveShadow = !/Siatka|Pilkochwyt|Telebim|Banda/.test(nazwa); s.renderOrder = /Szklo_|Siatka|Pilkochwyt|Napis|Herb$/.test(nazwa) ? 2 : 0;
+    s.castShadow = !NIE_RZUCA.test(nazwa); s.receiveShadow = !/Wn_|Ogrodzenie|Siatka|Pilkochwyt|Telebim|Banda/.test(nazwa); s.renderOrder = /Szklo_|Siatka|Ogrodzenie|Pilkochwyt|Napis|Tablice|Herb$/.test(nazwa) ? 2 : 0;
     if (nazwa === 'Herb') s.renderOrder = 3; (N && !stale ? etapN : etapW).add(s);
-    if (/^(Beton|Beton_.*|Posadzka|Panel|Panel_Jasny|Szklo|Fasada_Szklo|Elewacja|Sciana_Promenady|Szklo_Balustrada|Dach_Plaski)$/.test(nazwa)) kolizje.push(s);
+    if (/^(Beton|Beton_.*|Posadzka|Panel|Panel_Jasny|Szklo|Fasada_Szklo|Elewacja|Sciana_Promenady|Szklo_Balustrada|Dach_Plaski|Ogrodzenie|Brama|Szklo_Okno|Mur|Zywoplot|Siatka_Drobna|Blacha_Perf|Wn_(Beton|Biala|Szara|Ciemna|Czarny|Czerwona|Posadzka|Drewno|Skora|Stol))$/.test(nazwa)) kolizje.push(s);
   }
   return { root, etapN, etapW, kolizje, tik(t: number, dt: number) { U.uCzas.value = t; for (const p of pasy) p.offset.x -= dt * 0.035; } };
 }

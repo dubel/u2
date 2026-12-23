@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { latka, U } from './stadion';
-interface Dane { budynki: { p: [number, number][]; h: number }[]; atlas: [number, number, number]; hala: [number, number][]; drzewa: [number, number, number, number][]; drogi: { p: [number, number][]; k: string }[] }
+interface Dane { budynki: { p: [number, number][]; h: number }[]; atlas: [number, number, number]; hala: [number, number][]; drzewa: [number, number, number, number][]; drogi: { p: [number, number][]; k: string }[]; auta: [number, number, number][] }
 
 function wytlocz(p: [number, number][], y0: number, y1: number, dach: number[], sciany: number[]) {
   const n = p.length; for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n]; sciany.push(a[0], y0, -a[1], b[0], y0, -b[1], b[0], y1, -b[1], a[0], y0, -a[1], b[0], y1, -b[1], a[0], y1, -a[1]); }
@@ -12,17 +12,22 @@ const siatka = (g: THREE.BufferGeometry, m: THREE.Material, cien = true) => { co
 
 export async function wczytajOtoczenie(maxAniso: number) {
   const tl = new THREE.TextureLoader(); const t = async (u: string) => { const x = await tl.loadAsync(u); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = maxAniso; return x; };
+  const maska = await tl.loadAsync('assets/nawierzchnie.webp'); maska.anisotropy = maxAniso;
   const [d, daleko, blisko, atlas] = await Promise.all([fetch('assets/otoczenie.json').then((r) => r.json() as Promise<Dane>), t('assets/grunt_daleko.webp'), t('assets/grunt_blisko.webp'), t('assets/drzewa.webp')]);
   const G = new THREE.Group();
   // grunt: ortofotomapa (1,4 km; bliżej 240 m ostrzejsza), pod stadionem kostka, dalej kolor lasu/miasta
-  const gm = latka(new THREE.MeshStandardMaterial({ roughness: .95 }), { klucz: 'grunt', wzor: /* glsl */`
+  const gm = latka(new THREE.MeshStandardMaterial({ roughness: .95 }), { klucz: 'grunt', lampy: true, wzor: /* glsl */`
     vec2 p = vec2(w.x, -w.z), a = abs(p); vec3 d = texture2D(tDaleko, clamp(p / 1400. + .5, 0., 1.)).rgb; float kr = smoothstep(590., 700., max(a.x, a.y)); d = mix(d, vec3(.075, .082, .058) * (.8 + .4 * szum(p * .01)), kr);
     vec3 b = texture2D(tBlisko, clamp(p / 240. + .5, 0., 1.)).rgb; alb = mix(b, d, smoothstep(108., 119., max(a.x, a.y))) * .72;
-    vec2 r = a - vec2(84., 102.) + 42.; float sdf = min(length(max(r, 0.)) + min(max(r.x, r.y), 0.) - 42., max(a.x - 38., p.y > 0. ? a.y - 113. : 1e3)); sdf = min(sdf, min(max(abs(p.x - 5.) - 66., abs(p.y + 108.) - 19.), max(abs(p.x + 100.) - 24., abs(p.y + 8.) - 33.)));
-    vec2 k = p / vec2(.2, .1); k.x += .5 * step(1., mod(k.y, 2.)); float kos = max(fuga(k.x, .05), fuga(k.y, .08)); vec3 pl = vec3(.255, .245, .228) * (.86 + .28 * szum(p * .23)) * (.93 + .14 * hash(floor(k)));
-    alb.b = min(alb.b, .5 * (alb.r + alb.g) * 1.04); alb = mix(vec3(dot(alb, vec3(.33))), alb, .62); alb = mix(pl, alb, smoothstep(-1., 3.5, sdf)); float plac = step(max(a.x, a.y), 128.) ; alb *= 1. - .25 * kos * plac * smoothstep(.18, .3, alb.b); alb *= .9 + .2 * szum(p * 3.);`,
+    alb.b = min(alb.b, .5 * (alb.r + alb.g) * 1.04); alb = mix(vec3(dot(alb, vec3(.33))), alb, .62);
+    // nawierzchnie z maski (R kostka, G asfalt, B trawa); poza maską zostaje ortofotomapa
+    vec3 mk = max(a.x, a.y) < 299. ? smoothstep(.3, .7, texture2D(tMaska, p / 600. + .5).rgb) : vec3(0.); float plamy = szum(p * .23), drob = szum(p * 3.);
+    vec2 k = p / vec2(.2, .1); k.x += .5 * step(1., mod(k.y, 2.)); float kos = max(fuga(k.x, .05), fuga(k.y, .08)); vec3 pl = vec3(.255, .245, .228) * (.86 + .28 * plamy) * (.93 + .14 * hash(floor(k))) * (1. - .25 * kos) * (.9 + .2 * drob); pl *= 1. - .1 * smoothstep(.55, .9, szum(p * .07));
+    vec3 asf = vec3(.128, .128, .13) * (.82 + .3 * szum(p * .4)) * (.8 + .4 * hash(floor(p * 45.)) * clamp(1. - 30. * fwidth(p.x), 0., 1.) + .2 * clamp(30. * fwidth(p.x), 0., 1.)); asf *= 1. + .16 * smoothstep(.5, .75, szum(p * vec2(.9, .12)));
+    vec3 tr = mix(vec3(.075, .115, .032), vec3(.15, .15, .06), szum(p * .35)) * (.6 + .8 * szum(p * 5.)) * (.75 + .5 * szum(p * 21.));
+    alb = mix(alb, pl, mk.r); alb = mix(alb, tr, mk.b); alb = mix(alb, asf, mk.g);`,
     po: 'float sod = 0.; for (int i = 0; i < 17; i++) { vec2 v = w.xz - uLampy[i]; sod += 1. / (1. + dot(v, v) * .012 + pow(dot(v, v), 2.) * .00001); } e += alb * vec3(1., .52, .16) * uNoc * sod * 1.5;' });
-  const o0 = gm.onBeforeCompile; gm.onBeforeCompile = (s, r) => { o0.call(gm, s, r); s.uniforms.tDaleko = { value: daleko }; s.uniforms.tBlisko = { value: blisko }; s.fragmentShader = s.fragmentShader.replace('varying vec3 vSwiat;', 'uniform vec2 uLampy[17]; uniform sampler2D tDaleko, tBlisko; varying vec3 vSwiat;'); };
+  const o0 = gm.onBeforeCompile; gm.onBeforeCompile = (s, r) => { o0.call(gm, s, r); s.uniforms.tDaleko = { value: daleko }; s.uniforms.tBlisko = { value: blisko }; s.uniforms.tMaska = { value: maska }; s.fragmentShader = s.fragmentShader.replace('varying vec3 vSwiat;', 'uniform vec2 uLampy[17]; uniform sampler2D tDaleko, tBlisko, tMaska; varying vec3 vSwiat;'); };
   const grunt = siatka(new THREE.PlaneGeometry(8000, 8000).rotateX(-Math.PI / 2), gm, false); grunt.position.y = -.02; G.add(grunt);
   // budynki
   const da: number[] = [], sc: number[] = []; for (const b of d.budynki) wytlocz(b.p, 0, b.h, da, sc);
@@ -59,13 +64,19 @@ export async function wczytajOtoczenie(maxAniso: number) {
         #include <fog_fragment>
       }` });
   dm.uniforms.tA.value = atlas; for (const k of ['uSun', 'uSunColor', 'uNoc', 'uCzas'] as const) dm.uniforms[k] = U[k]; const drz = new THREE.Mesh(g, dm); drz.frustumCulled = false; G.add(drz);
-  // auta na parkingu zachodnim (rzędy jak na zdjęciach z 2022 r.)
-  { const k = mergeGeometries([new THREE.BoxGeometry(1.78, .62, 4.3).translate(0, .62, 0), new THREE.BoxGeometry(1.72, .3, 4.1).translate(0, .4, 0)])!, kab = new THREE.BoxGeometry(1.62, .56, 2.3, 1, 1, 1).translate(0, 1.18, -.2), kp = kab.attributes.position; for (let i = 0; i < kp.count; i++) if (kp.getY(i) > 1.2) { kp.setX(i, kp.getX(i) * .82); kp.setZ(i, -.2 + (kp.getZ(i) + .2) * .62); } kab.computeVertexNormals();
-    const kola = [-1, 1].flatMap((x) => [-1.35, 1.35].map((z) => new THREE.CylinderGeometry(.33, .33, .2, 14).rotateZ(Math.PI / 2).translate(x * .82, .33, z))), g = mergeGeometries([k, kab, ...kola])!, P: [number, number, number][] = []; let z = 7; const l = () => (z = (z * 16807) % 2147483647) / 2147483647;
-    for (const [x, a, b, obr] of [[-87.5, -30, -8, 0], [-87.5, 6, 24, 0], [-103, -36, 18, 0], [-108.6, -36, 18, 1], [-119, -36, 0, 0]]) for (let y = a; y < b; y += 2.65) if (l() < .74) P.push([x + (l() - .5) * .5, -y, Math.PI / 2 * (obr ? 1 : -1) + (l() - .5) * .04]);
-    const m = new THREE.InstancedMesh(g, latka(new THREE.MeshStandardMaterial({ roughness: .28, metalness: .15 }), { klucz: 'auto', wzor: 'float szyba = step(.95, w.y) * step(w.y, 1.4); alb = w.y < .36 ? vec3(.02) : mix(vColor.rgb, vec3(.02, .025, .03), szyba);' }), P.length), M = new THREE.Matrix4(), c = new THREE.Color(), B = [0xe9eaea, 0x15171a, 0x8c9196, 0x3b4148, 0x7a1118, 0x1d3557, 0xc4c7c8, 0x2a2d31]; P.forEach(([x, zz, a], i) => { m.setMatrixAt(i, M.makeRotationY(a).setPosition(x, 0, zz)); m.setColorAt(i, c.setHex(B[Math.floor(l() * B.length)])); }); m.castShadow = m.receiveShadow = true; G.add(m); }
+  // auta: bryła z profilu bocznego, szyby węższe u góry, koła; stoją na miejscach z buildera
+  { const bryla = (p: [number, number][], w: number, zw = 0) => { const s = new THREE.Shape(p.map((q) => new THREE.Vector2(...q))), g = new THREE.ExtrudeGeometry(s, { depth: w - .16, bevelEnabled: true, bevelSize: .06, bevelThickness: .08, bevelSegments: 1, curveSegments: 1 }).translate(0, 0, -(w - .16) / 2), a = g.attributes.position; if (zw) for (let i = 0; i < a.count; i++) if (a.getY(i) > 1.1) a.setZ(i, a.getZ(i) * zw); g.computeVertexNormals(); return g.toNonIndexed ? (g.index ? g.toNonIndexed() : g) : g; };
+    const kad = bryla([[-2.1, .28], [2.05, .28], [2.14, .55], [2.05, .74], [1.0, .92], [-1.55, .95], [-2.08, .9], [-2.16, .6]], 1.78), kab = bryla([[-1.62, .93], [1.0, .9], [.28, 1.38], [-.95, 1.42], [-1.4, 1.2]], 1.64, .84);
+    const kola = [-1, 1].flatMap((z) => [-1.3, 1.32].map((x) => new THREE.CylinderGeometry(.32, .32, .2, 12).rotateX(Math.PI / 2).translate(x, .32, z * .82).toNonIndexed())), lampy = [-1, 1].flatMap((x) => [-.62, .62].map((z) => new THREE.BoxGeometry(.12, .13, .4).translate(x * 2.12, .68, z).toNonIndexed())), g = mergeGeometries([kad, kab, ...kola, ...lampy].map((q) => { q.deleteAttribute('uv'); return q; }))!; const nl = g.attributes.position.count - lampy.length * 36; let z = 7; const l = () => (z = (z * 16807) % 2147483647) / 2147483647;
+    const lok = new Float32Array(g.attributes.position.count); for (let i = 0; i < lok.length; i++) lok[i] = g.attributes.position.getX(i); const nk = kad.attributes.position.count, nb = nk + kab.attributes.position.count, cz = new Float32Array(lok.length * 3), pp = g.attributes.position, nn = g.attributes.normal;
+    // kolor wierzchołka: 1 lakier (mnożony kolorem auta), ciemne szyby i opony, jasne lampy
+    for (let i = 0; i < lok.length; i++) { const t = i - (i % 3), sy = (pp.getY(t) + pp.getY(t + 1) + pp.getY(t + 2)) / 3, sx = (pp.getX(t) + pp.getX(t + 1) + pp.getX(t + 2)) / 3; let v = [1, 1, 1]; if (i >= nl) v = sx > 0 ? [1.5, 1.5, 1.45] : [.6, .04, .04]; else if (i >= nb) v = [.03, .03, .03]; else if (i >= nk) { if (nn.getY(i) < .85 || sy < 1.3) v = [.035, .045, .055]; } else if (sy < .36 && nn.getY(i) < -.3) v = [.08, .08, .08]; cz.set(v, i * 3); }
+    g.setAttribute('aCz', new THREE.BufferAttribute(cz, 3)); const mat = latka(new THREE.MeshStandardMaterial({ roughness: .26, metalness: .2 }), { klucz: 'auto', wzor: 'alb = vCz.r > .99 && vCz.r < 1.01 ? vColor.rgb : vCz * .75;' }), o = mat.onBeforeCompile;
+    mat.onBeforeCompile = (s, r) => { o.call(mat, s, r); s.vertexShader = s.vertexShader.replace('varying vec3 vSwiat;', 'attribute vec3 aCz; varying vec3 vCz; varying vec3 vSwiat;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCz = aCz;'); s.fragmentShader = s.fragmentShader.replace('varying vec3 vSwiat;', 'varying vec3 vCz; varying vec3 vSwiat;'); };
+    const m = new THREE.InstancedMesh(g, mat, d.auta.length), M = new THREE.Matrix4(), c = new THREE.Color(), B = [0xe9eaea, 0x15171a, 0x8c9196, 0x3b4148, 0x7a1118, 0x1d3557, 0xc4c7c8, 0x2a2d31]; d.auta.forEach(([x, y, a], i) => { const sk = .94 + l() * .12, wys = .96 + l() * .22; m.setMatrixAt(i, M.makeRotationY(a).scale(new THREE.Vector3(sk, wys, 1)).setPosition(x, 0, -y)); m.setColorAt(i, c.setHex(B[Math.floor(l() * B.length)])); }); m.castShadow = m.receiveShadow = true; G.add(m); }
   // nocne światła ulic: poświaty wzdłuż dróg
   const lp: number[] = []; for (const r of d.drogi) for (let i = 0; i + 1 < r.p.length; i++) { const a = r.p[i], b = r.p[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = 14; s < L; s += 32) lp.push(a[0] + (b[0] - a[0]) * s / L, 8.5, -(a[1] + (b[1] - a[1]) * s / L)); }
+
   const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!, gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, '#fff'); gr.addColorStop(.12, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
   const latarnie = new THREE.Points(lg, new THREE.PointsMaterial({ color: new THREE.Color(3.2, 1.9, .8), size: 8, map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); latarnie.visible = false; G.add(latarnie);
   return { grupa: G, latarnie, ustaw(noc: boolean, amb: THREE.Color) { latarnie.visible = noc; dm.uniforms.uAmb.value.copy(amb); } };

@@ -3,7 +3,7 @@ import { PostFX } from './postfx';
 import { AdaptiveScale } from './quality';
 import { GpuTimer } from './gpuTimer';
 import { Swiatlo, type Pora } from './swiatlo';
-import { U, wczytajStadion } from './stadion';
+import { U, wczytajStadion, type Opisy } from './stadion';
 import { Krzesla, STRONY, wczytajMiejsca } from './krzesla';
 import { Kibice } from './kibice';
 import { wczytajOtoczenie } from './otoczenie';
@@ -26,8 +26,9 @@ let podpT = 0; function podpowiedz(t: string, ms = 4500) { const e = $('#podp');
 
 async function start() {
   postep(.05, 'Wczytuję model');
-  const [stadion, miejsca, otoczenie] = await Promise.all([wczytajStadion((f) => postep(.05 + f * .4, 'Wczytuję model')), wczytajMiejsca(), wczytajOtoczenie(renderer.capabilities.getMaxAnisotropy())]);
-  const lampy = ((await (await fetch('assets/stadion.json')).json()) as { lampy: [number, number][] }).lampy.map(([x, y]) => new THREE.Vector2(x, -y)); postep(.6, 'Ustawiam 18 tysięcy krzesełek'); await new Promise((r) => setTimeout(r));
+  const opisy = (await (await fetch('assets/stadion.json')).json()) as Opisy;
+  const [stadion, miejsca, otoczenie] = await Promise.all([wczytajStadion(opisy, (f) => postep(.05 + f * .4, 'Wczytuję model')), wczytajMiejsca(), wczytajOtoczenie(renderer.capabilities.getMaxAnisotropy())]);
+  const lampy = opisy.lampy.map(([x, y]) => new THREE.Vector2(x, -y)); postep(.6, 'Ustawiam 18 tysięcy krzesełek'); await new Promise((r) => setTimeout(r));
   const krzesla = new Krzesla(miejsca), kibice = new Kibice(), swiatlo = new Swiatlo(scene, renderer); scene.add(stadion.root, krzesla.grupa, otoczenie.grupa, kibice.mesh); kibice.mesh.visible = false; scene.updateMatrixWorld(true);
   U.uLampy.value = lampy; const kam = new Kamera(camera, canvas, stadion.kolizje); kam.sciemnij = (v) => { $('#kurtyna').style.opacity = String(v); };
   let pokaz = false, pelny = true, budowa: number | null = null;
@@ -35,7 +36,7 @@ async function start() {
   function pora(p: Pora) {
     swiatlo.ustaw(p); const noc = p === 'noc'; U.uNoc.value = noc ? 1 : 0; U.uSun.value.copy(swiatlo.slonce.position).normalize(); U.uSunColor.value.copy(swiatlo.slonce.color).multiplyScalar(swiatlo.slonce.intensity);
     otoczenie.ustaw(noc, new THREE.Color(noc ? 0x0d1424 : p === 'zachod' ? 0x8a7d8c : 0x9fb6cc).multiplyScalar(noc ? 1.2 : 1.15)); postfx.setBeams(swiatlo.beams()); postfx.haze = noc ? .00026 : 0; postfx.bloom = noc ? .55 : p === 'zachod' ? .22 : .08;
-    kibice.swiatlo(noc ? new THREE.Color(1.45, 1.5, 1.6) : p === 'zachod' ? new THREE.Color(.62, .5, .46) : new THREE.Color(.82, .84, .88)); przyciski();
+    kibice.swiatlo(noc ? new THREE.Color(1.75, 1.78, 1.84) : p === 'zachod' ? new THREE.Color(.62, .5, .46) : new THREE.Color(.82, .84, .88)); przyciski();
   }
   async function tlum(on: boolean) { if (on && !kibice.gotowe) { const b = $<HTMLButtonElement>('[data-prz=kibice]'); b.disabled = true; try { await kibice.wczytaj(miejsca); } catch { podpowiedz('Nie udało się wczytać kibiców. Sprawdź połączenie i spróbuj ponownie.'); on = false; } b.disabled = false; } kibice.mesh.visible = on; kibice.etap(pelny); kibice.klip(pokaz ? 'Jump' : swiatlo.noc ? 'Scarf' : 'Clap'); przyciski(); }
   function etap(p: boolean, animuj = true) {
@@ -45,6 +46,16 @@ async function start() {
   }
   function usiadz(i: number) { const d = miejsca.poz, k = i * 4, y = d[k + 2] + 1.22, a = d[k + 3], p = new THREE.Vector3(d[k] + Math.sin(a) * .1, y, -d[k + 1] + Math.cos(a) * .1); camera.fov = 66; camera.updateProjectionMatrix(); kam.doPunktu(p, new THREE.Vector3(p.x * .12, 1, p.z * .25), 'miejsce'); podpowiedz(`Trybuna: ${STRONY[miejsca.dane[k + 1]]}, rząd ${miejsca.dane[k + 2] + 1}. Przeciągnij, żeby się rozejrzeć.`, 6000); }
   const losowe = () => { let i = 0; do i = Math.floor(Math.random() * miejsca.n); while (miejsca.dane[i * 4 + 1] === 9 || (!pelny && miejsca.poz[i * 4] > 0) || (!pelny && ![3, 4, 5, 8].includes(miejsca.dane[i * 4 + 1]))); usiadz(i); };
+  // trasy: od kołowrotu na krzesełko, strefa VIP, tunel
+  const wybor = $<HTMLSelectElement>('#trasa'), V = (q: [number, number, number]) => new THREE.Vector3(q[0], q[2], -q[1]);
+  for (const g of ['W1', 'W2', 'W3', 'W4', 'W5']) { const o = document.createElement('optgroup'); o.label = `Wejście ${g}`; for (const [k, t] of Object.entries(opisy.trasy)) if (t.brama === g) o.append(new Option(`Sektor ${k}`, k)); wybor.append(o); }
+  { const o = document.createElement('optgroup'); o.label = 'Trybuna zachodnia'; { const q = document.createElement('optgroup'); q.label = 'Parter'; q.append(new Option('Sklep U2 ŁKS Store', 'SKLEP'), new Option('Wjazd narożny na murawę', 'WJAZD')); wybor.append(q); const r = document.createElement('optgroup'); r.label = 'Promenada'; r.append(new Option('Gastronomia, toalety, strefa rodzinna', 'PROMENADA'), new Option('Obwód: południe, wschód, północ', 'OBWÓD')); wybor.append(r); } o.append(new Option('Klub VIP i taras', 'VIP'), new Option('Loże Skybox', 'SKYBOX'), new Option('Tunel piłkarzy i szatnia', 'TUNEL')); wybor.append(o); }
+  function trasa(k: string) {
+    const t = opisy.trasy[k]; if (!t) return; if (!pelny && t.brama !== 'VIP' && t.brama !== 'SKYBOX' && k !== 'TUNEL') etap(true, false); const p = t.p.map(V), sektor = t.rzad !== undefined;
+    podpowiedz(sektor ? `Wejście ${t.brama}, sektor ${k}, rząd ${t.rzad}. Przeciągnij: rozglądanie. Shift: szybciej. WASD: idziesz samodzielnie.` : `${wybor.selectedOptions[0]?.text ?? k}. Przeciągnij: rozglądanie. Shift: szybciej.`, 7000);
+    kam.prowadz(p, () => { const e = p[p.length - 1]; if (sektor || k === 'SKYBOX') usiadz(krzesla.najblizsze(e.x, e.z)); else kam.ustaw('spacer'); });
+  }
+  wybor.addEventListener('change', () => { trasa(wybor.value); wybor.blur(); });
   function tryb(t: Tryb) {
     if (t === 'miejsce') return losowe(); if (t === 'orbita') return kam.doPunktu(new THREE.Vector3(-118, 92, 168), new THREE.Vector3(0, 4, 6), 'orbita');
     if (t === 'spacer') { const c = camera.position; if (c.y > 16 || Math.abs(c.x) > 130 || Math.abs(c.z) > 150) { kam.doPunktu(new THREE.Vector3(3, 1.68, 128), new THREE.Vector3(0, 9, 90), 'spacer'); } else kam.ustaw('spacer'); podpowiedz('WASD i Shift albo pad. Przeciągnij, żeby się rozejrzeć. Spacja: skok.', 6000); return; }
@@ -52,7 +63,7 @@ async function start() {
   }
   $$('[data-tryb]').forEach((b) => b.addEventListener('click', () => { tryb(b.dataset.tryb as Tryb); b.blur(); })); $$('[data-pora]').forEach((b) => b.addEventListener('click', () => { pora(b.dataset.pora as Pora); if (kibice.mesh.visible) void tlum(true); b.blur(); }));
   $('[data-prz=kibice]').addEventListener('click', () => void tlum(!kibice.mesh.visible)); $('[data-prz=pokaz]').addEventListener('click', () => { pokaz = !pokaz; if (pokaz && !swiatlo.noc) pora('noc'); if (kibice.mesh.visible) void tlum(true); przyciski(); }); $('[data-etap]').addEventListener('click', () => etap(!pelny));
-  kam.zmiana = przyciski;
+  kam.zmiana = (t) => { if (t !== 'trasa') wybor.value = ''; przyciski(); };
   // klik (bez przeciągnięcia) w krzesełko: widok z tego miejsca
   const ray = new THREE.Raycaster(); let dol = [0, 0, 0]; canvas.addEventListener('pointerdown', (e) => { dol = [e.clientX, e.clientY, performance.now()]; });
   canvas.addEventListener('pointerup', (e) => { if (Math.hypot(e.clientX - dol[0], e.clientY - dol[1]) > 5 || performance.now() - dol[2] > 350) return; ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera); const i = krzesla.traf(ray, pelny ? [stadion.etapW, stadion.etapN] : [stadion.etapW]); if (i >= 0) usiadz(i); });
@@ -69,6 +80,6 @@ async function start() {
     swiatlo.niebo.material.uniforms.czas.value = zegar; stadion.tik(zegar, dt); krzesla.update(camera.position); if (kibice.mesh.visible) kibice.update(dt); camera.updateMatrixWorld(); renderer.info.reset(); gpu.begin(); postfx.render(); gpu.end();
   }
   requestAnimationFrame(klatka); $('#start').classList.add('gotowe');
-  if (import.meta.env.DEV || Q.has('debug')) Object.assign(window, { SK: { THREE, scene, camera, kam, krzesla, kibice, swiatlo, stadion, U, pora, tlum, etap, usiadz, gpu, renderer, info: () => ({ calls: renderer.info.render.calls, tri: renderer.info.render.triangles }), widok: (p: number[], c: number[], f = 50) => { kam.ustaw('orbita'); kam.orbita.enabled = false; camera.fov = f; camera.updateProjectionMatrix(); camera.position.set(p[0], p[1], p[2]); kam.orbita.target.set(c[0], c[1], c[2]); camera.lookAt(c[0], c[1], c[2]); }, gotowe: true } });
+  if (import.meta.env.DEV || Q.has('debug')) Object.assign(window, { SK: { THREE, scene, camera, kam, krzesla, kibice, swiatlo, stadion, U, pora, tlum, etap, usiadz, trasa, opisy, gpu, renderer, info: () => ({ calls: renderer.info.render.calls, tri: renderer.info.render.triangles }), widok: (p: number[], c: number[], f = 50) => { kam.ustaw('orbita'); kam.orbita.enabled = false; camera.fov = f; camera.updateProjectionMatrix(); camera.position.set(p[0], p[1], p[2]); kam.orbita.target.set(c[0], c[1], c[2]); camera.lookAt(c[0], c[1], c[2]); }, gotowe: true } });
 }
 start().catch((e) => { console.error(e); $('#etapw').textContent = 'Nie udało się uruchomić sceny 3D. Potrzebna jest przeglądarka z WebGL 2.'; });
