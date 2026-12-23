@@ -13,8 +13,8 @@ const siatka = (g: THREE.BufferGeometry, m: THREE.Material, cien = true) => { co
 export async function wczytajOtoczenie(maxAniso: number) {
   const tl = new THREE.TextureLoader(); const t = async (u: string) => { const x = await tl.loadAsync(u); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = maxAniso; return x; };
   const maska = await tl.loadAsync('assets/nawierzchnie.webp'); maska.anisotropy = maxAniso;
-  const [d, daleko, blisko, atlas] = await Promise.all([fetch('assets/otoczenie.json').then((r) => r.json() as Promise<Dane>), t('assets/grunt_daleko.webp'), t('assets/grunt_blisko.webp'), t('assets/drzewa.webp')]);
-  const G = new THREE.Group();
+  const [d, daleko, blisko, atlas] = await Promise.all([fetch('assets/otoczenie.json').then((r) => r.json() as Promise<Dane>), t('assets/grunt_daleko_maly.webp'), t('assets/grunt_blisko.webp'), t('assets/drzewa.webp')]);
+  const G = new THREE.Group(), tDaleko = { value: daleko };
   // grunt: ortofotomapa (1,4 km; bliżej 240 m ostrzejsza), pod stadionem kostka, dalej kolor lasu/miasta
   const gm = latka(new THREE.MeshStandardMaterial({ roughness: .95 }), { klucz: 'grunt', lampy: true, wzor: /* glsl */`
     vec2 p = vec2(w.x, -w.z), a = abs(p); vec3 d = texture2D(tDaleko, clamp(p / 1400. + .5, 0., 1.)).rgb; float kr = smoothstep(590., 700., max(a.x, a.y)); d = mix(d, vec3(.075, .082, .058) * (.8 + .4 * szum(p * .01)), kr);
@@ -27,8 +27,10 @@ export async function wczytajOtoczenie(maxAniso: number) {
     vec3 tr = mix(vec3(.075, .115, .032), vec3(.15, .15, .06), szum(p * .35)) * (.6 + .8 * szum(p * 5.)) * (.75 + .5 * szum(p * 21.));
     alb = mix(alb, pl, mk.r); alb = mix(alb, tr, mk.b); alb = mix(alb, asf, mk.g);`,
     po: 'float sod = 0.; for (int i = 0; i < 17; i++) { vec2 v = w.xz - uLampy[i]; sod += 1. / (1. + dot(v, v) * .012 + pow(dot(v, v), 2.) * .00001); } e += alb * vec3(1., .52, .16) * uNoc * sod * 1.5;' });
-  const o0 = gm.onBeforeCompile; gm.onBeforeCompile = (s, r) => { o0.call(gm, s, r); s.uniforms.tDaleko = { value: daleko }; s.uniforms.tBlisko = { value: blisko }; s.uniforms.tMaska = { value: maska }; s.fragmentShader = s.fragmentShader.replace('varying vec3 vSwiat;', 'uniform vec2 uLampy[17]; uniform sampler2D tDaleko, tBlisko, tMaska; varying vec3 vSwiat;'); };
-  const grunt = siatka(new THREE.PlaneGeometry(8000, 8000).rotateX(-Math.PI / 2), gm, false); grunt.position.y = -.02; G.add(grunt);
+  const o0 = gm.onBeforeCompile; gm.onBeforeCompile = (s, r) => { o0.call(gm, s, r); s.uniforms.tDaleko = tDaleko; s.uniforms.tBlisko = { value: blisko }; s.uniforms.tMaska = { value: maska }; s.fragmentShader = s.fragmentShader.replace('varying vec3 vSwiat;', 'uniform vec2 uLampy[17]; uniform sampler2D tDaleko, tBlisko, tMaska; varying vec3 vSwiat;'); };
+  // otwór dokładnie pod murawą (88 x 128 m), osobno pas bliski i daleki: 2 cm różnicy pod płytą i trójkąty 8 km dawały z lotu pojedyncze klatki z kostką zamiast trawy
+  const rama = (X: number, Y: number, x: number, y: number) => { const p = (a: number, b: number) => [[-a, -b], [a, -b], [a, b], [-a, b]].map((q) => new THREE.Vector2(...q)), s = new THREE.Shape(p(X, Y)); s.holes.push(new THREE.Path(p(x, y))); return new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2); };
+  const grunt = siatka(mergeGeometries([rama(300, 300, 44, 64), rama(4000, 4000, 300, 300)])!, gm, false); grunt.position.y = -.02; G.add(grunt);
   // budynki
   const da: number[] = [], sc: number[] = []; for (const b of d.budynki) wytlocz(b.p, 0, b.h, da, sc);
   G.add(siatka(geo(da), latka(new THREE.MeshStandardMaterial({ color: 0x6b6a68, roughness: .95 }), { klucz: 'dachy', wzor: 'alb *= .75 + .5 * szum(w.xz * .03);' }), false));
@@ -79,5 +81,10 @@ export async function wczytajOtoczenie(maxAniso: number) {
 
   const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!, gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, '#fff'); gr.addColorStop(.12, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
   const latarnie = new THREE.Points(lg, new THREE.PointsMaterial({ color: new THREE.Color(3.2, 1.9, .8), size: 8, map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); latarnie.visible = false; G.add(latarnie);
-  return { grupa: G, latarnie, ustaw(noc: boolean, amb: THREE.Color) { latarnie.visible = noc; dm.uniforms.uAmb.value.copy(amb); } };
+  /** pełna ortofotomapa (4096 px) po starcie: dekodowanie poza głównym wątkiem, potem podmiana wersji 1024 px */
+  const doostrz = async (r: THREE.WebGLRenderer) => {
+    const b = await createImageBitmap(await (await fetch('assets/grunt_daleko.webp')).blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), x = new THREE.Texture(b); x.flipY = false; x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = maxAniso; x.needsUpdate = true;
+    r.initTexture(x); tDaleko.value = x; daleko.dispose(); b.close();
+  };
+  return { grupa: G, latarnie, doostrz, ustaw(noc: boolean, amb: THREE.Color) { latarnie.visible = noc; dm.uniforms.uAmb.value.copy(amb); } };
 }

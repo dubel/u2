@@ -6,6 +6,7 @@
 | Ortofotomapa | Główny Urząd Geodezji i Kartografii, geoportal.gov.pl | `grunt_*.webp`, pomiary |
 | Beton (Concrete019), trawa (Grass001) | ambientCG, CC0 | `assets/tex/` |
 | Drzewa | EZ-Tree, Daniel Greenheck, MIT; kora: Poly Haven i TextureCan, CC0 | `drzewa.webp` |
+| Sektorówka z meczu otwarcia | rysunek własny na wzór zdjęcia oprawy kibiców ŁKS, napis czcionką Z003 (URW) | `sektorowka.webp` |
 | Kibice | postacie i animacje Mixamo (Adobe), wyrenderowane do sprite'ów | `kibice*.webp` |
 | three.js, three-mesh-bvh | MIT | kod |
 

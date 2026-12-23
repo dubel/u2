@@ -14,7 +14,7 @@ def deshadow(im, half):
     lit = np.clip(a * np.array([3.0, 2.45, 1.95]) + 8, 0, 190); return Image.fromarray((a * (1 - m) + lit * m).clip(0, 255).astype("u1"))
 def grade(im):                                     # ortofotomapa jest zamglona: poziomy, gamma, nasycenie
     a = np.asarray(im).astype("f4"); a = np.clip((a - 22) / 215, 0, 1) ** 1.18; g = a.mean(2, keepdims=True); return Image.fromarray(((g + (a - g) * 1.12).clip(0, 1) * 255).astype("u1"))
-grade(deshadow(wide, H)).save(A + "grunt_daleko.webp", quality=80); grade(deshadow(hr, 120)).resize((2048, 2048), Image.LANCZOS).save(A + "grunt_blisko.webp", quality=84)
+grade(deshadow(wide, H)).save(A + "grunt_daleko.webp", quality=80); grade(deshadow(wide, H)).resize((1024, 1024), Image.LANCZOS).save(A + "grunt_daleko_maly.webp", quality=66); grade(deshadow(hr, 120)).resize((2048, 2048), Image.LANCZOS).save(A + "grunt_blisko.webp", quality=84)
 W = json.load(open(R + "/data/osm/budynki.json"))["ways"]; Z = json.load(open(R + "/data/zielen.json"))["elements"]; D = json.load(open(R + "/data/osm/drogi.json"))["ways"]
 import strefa
 LV = {"apartments": 15, "residential": 12, "retail": 5, "commercial": 9, "garage": 2.8, "garages": 2.8, "shed": 2.6, "house": 7, "industrial": 7, "train_station": 9, "school": 10, "roof": 4.5}

@@ -15,7 +15,7 @@ const SZKLO = { metalness: 0.0, roughness: 0.08, envMapIntensity: 1.5 };
 const MATY: Record<string, Opis> = {
   Beton: { color: 0xa9a7a2, roughness: 0.88, wzor: 'float b = beton(w, n); alb *= .72 + .42 * b;' },
   Beton_Schody: { color: 0x9c9a95, roughness: 0.9, wzor: 'float b = beton(w, n); alb *= .72 + .42 * b;' },
-  Beton_Spod: { color: 0x9a9894, roughness: 0.9, wzor: 'float b = beton(w, n); alb *= .7 + .42 * b; alb *= vec3(1.0, .97, 1.1);' },
+  Beton_Spod: { color: 0x9a9894, roughness: 0.9, wzor: 'float b = beton(w, n); alb *= .7 + .42 * b;', po: 'e += alb * vec3(1., .98, .94) * .11 * (1. - uNoc);' },
   Beton_Plyta: { color: 0x9b9992, roughness: 0.85, wzor: 'float b = beton(w, n); alb *= .76 + .36 * b; vec2 q = vec2(abs(n.x) > .5 ? w.z : w.x, w.y); alb *= 1. - .35 * (fuga(q.x / 3.1, .012 / 3.1 * 2.) + fuga(q.y / 2.6, .02));' },
   Posadzka: { color: 0xa5a39d, roughness: 0.9, wzor: 'float b = beton(w, n); alb *= .74 + .4 * b;' },
   Zolty: { color: 0xd8a92c, roughness: 0.8 }, Ciemny: { color: 0x15171a, roughness: 0.9 },
@@ -37,7 +37,9 @@ const MATY: Record<string, Opis> = {
   Membrana: { color: 0xf3f4f3, roughness: 0.62, side: THREE.DoubleSide, wzor: 'float szew = fuga(uvM.x / 6.2832 * 12., .016) * smoothstep(1., 3., uvM.y); alb *= 1. - .10 * szew; alb *= mix(vec3(.80, .79, .76), vec3(1.), smoothstep(.6, 5.5, uvM.y + 1.4 * szum(w.xz * .8)));', po: MEM() },
   Blacha: { color: 0xe7ebee, roughness: 0.38, metalness: 0.15, wzor: 'alb *= .9 + .1 * smoothstep(-.6, .7, sin(uvM.y * 21.)) * clamp(1.4 - fwidth(uvM.y) * 7., 0., 1.);', po: 'e += vec3(1., .12, .16) * uPokaz * fala(w) * .5;' },
   Lawka: { color: 0xc9d23a, roughness: 0.35, side: THREE.DoubleSide, transparent: true, opacity: 0.9 },
-  Reflektor: { color: 0x2a2d30, roughness: 0.5, po: 'e += vec3(.93, .97, 1.) * uNoc * 14. * step(.5, abs(n.x)) * step(n.x * w.x, 0.) * smoothstep(.12, .3, abs(fract(w.z * 1.) - .5) + .12);' },
+  Reflektor_Obudowa: { color: 0x3b4043, roughness: 0.5, metalness: 0.35 },
+  // listwa: szyba nad rzędami soczewek co 7 cm; z daleka wzór zlewa się w jednolitą taflę
+  Reflektor: { color: 0xa7b0ae, roughness: 0.18, envMapIntensity: 1.1, wzor: 'vec2 q = uvM / .072; float o = smoothstep(.40, .30, length(fract(q) - .5)), k = clamp(1.3 - 2.2 * max(fwidth(q.x), fwidth(q.y)), 0., 1.); alb *= mix(.92, .62 + .55 * o, k);', po: 'vec2 q = uvM / .072; float o = smoothstep(.46, .2, length(fract(q) - .5)), k = clamp(1.3 - 2.2 * max(fwidth(q.x), fwidth(q.y)), 0., 1.); e += vec3(.93, .97, 1.) * uNoc * 15. * mix(1., .35 + 1.5 * o, k);' },
   Lampa_Biala: { color: 0xd9dcdf, roughness: 0.4, po: 'e += vec3(.95, .98, 1.) * uNoc * 11.;' },
   Lampa: { color: 0xd9d9d4, roughness: 0.5, po: 'e += vec3(1., .78, .45) * uNoc * 6.;' },
   // wnętrza: światło opraw jako emisja ściany, żeby nie mnożyć lamp; kształt daje przesłonięcie z Blendera
@@ -86,7 +88,7 @@ const LAMPY = /* glsl */`
 
     if (d > 17. && d < 28. && !(w.x < 0. && a.y < 50.4)) {
       float t = q.x > 0. && q.y > 0. ? 0. : cos((q.x > q.y ? w.z : w.x) * .99733); vec3 l = vec3(g.x * (17.55 - d), 8.4 - w.y, g.y * (17.55 - d)); float r = length(l);
-      s += vec3(1., .90, .74) * (4.4 + 1.3 * t) * smoothstep(4.5, 4.66, w.y) * smoothstep(11.4, 9.2, w.y) * (max(dot(n, l) / r, 0.) + .3) / (r + 1.1);
+      s += vec3(1., .90, .74) * (4.4 + 1.3 * t) * smoothstep(4.5, 4.66, w.y) * smoothstep(14., 10.5, w.y) * (w.y < 11.1 || n.y < -.5 || abs(n.y) < .2 && d < 21.72 ? 1. : 0.) * (max(dot(n, l) / r, 0.) + .3) / (r + 1.1);
       l = vec3(g.x * (23.4 - d), 4.1 - w.y, g.y * (23.4 - d)); r = length(l); s += vec3(1., .86, .66) * 2.4 * step(19.9, d) * smoothstep(4.5, 4.35, w.y) * (max(dot(n, l) / r, 0.) + .3) / (r + 1.2); }
     return s; }`;
 export function latka(m: THREE.MeshStandardMaterial, o: { wzor?: string; po?: string; budowa?: boolean; aoWierzch?: boolean; wnetrze?: boolean; lampy?: boolean; klucz: string }) {
@@ -171,7 +173,7 @@ export async function wczytajStadion(opisy: Opisy, onProgress: (f: number) => vo
     else if (nazwa === 'Banda' || nazwa === 'Telebim') {
       const x = nazwa === 'Banda' ? bandy() : telebim(); if (nazwa === 'Banda') { x.repeat.set(1 / 33, 1 / 0.95); pasy.push(x); }
       m = new THREE.MeshBasicMaterial({ map: x, color: new THREE.Color(0.75, 0.75, 0.75) });
-    } else { const { wzor, po, ...p } = MATY[nazwa] ?? { color: 0xff00ff }; if (!MATY[nazwa] && nazwa !== 'Kolizja') console.warn('brak materiału', nazwa); m = latka(new THREE.MeshStandardMaterial(p), { wzor, po, budowa, wnetrze: nazwa.startsWith('Wn_'), lampy: !/^(Wn_|Szklo|Fasada|Lampa|Reflektor|Flaga)/.test(nazwa), aoWierzch: /Membrana|Blacha|Flaga/.test(nazwa), klucz: nazwa }); }
+    } else { const { wzor, po, ...p } = MATY[nazwa] ?? { color: 0xff00ff }; if (!MATY[nazwa] && nazwa !== 'Kolizja') console.warn('brak materiału', nazwa); m = latka(new THREE.MeshStandardMaterial(p), { wzor, po, budowa, wnetrze: nazwa.startsWith('Wn_'), lampy: !/^(Wn_|Szklo|Fasada|Lampa|Reflektor|Flaga)/.test(nazwa), aoWierzch: /Membrana|Blacha|Flaga|^Reflektor$/.test(nazwa), klucz: nazwa }); }
     m.name = nazwa; cache.set(k, m); return m;
   };
   gltf.scene.updateMatrixWorld(true); const siatki: THREE.Mesh[] = []; gltf.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) siatki.push(o as THREE.Mesh); });
@@ -179,7 +181,7 @@ export async function wczytajStadion(opisy: Opisy, onProgress: (f: number) => vo
     const nazwa = (o.material as THREE.Material).name, N = (o.name || o.parent!.name).startsWith('N_'), stale = /Murawa|Banda|Bramk|Pilkochwyt|Stal_Zielona/.test(nazwa);
     const s = new THREE.Mesh(o.geometry, mat(nazwa, N && !stale)); s.name = o.name; s.applyMatrix4(o.matrixWorld);
     if (nazwa === 'Kolizja') { s.updateMatrixWorld(); kolizje.push(s); continue; }
-    if (/Membrana|Blacha|Flaga/.test(nazwa) && o.geometry.attributes.uv) o.geometry.setAttribute('uv1x', o.geometry.attributes.uv);
+    if (/Membrana|Blacha|Flaga|^Reflektor$/.test(nazwa) && o.geometry.attributes.uv) o.geometry.setAttribute('uv1x', o.geometry.attributes.uv);
     const c = o.geometry.attributes.color; if (c && (s.material as THREE.MeshStandardMaterial).isMeshStandardMaterial) (s.material as THREE.MeshStandardMaterial).vertexColors = true;
     s.castShadow = !NIE_RZUCA.test(nazwa); s.receiveShadow = !/Wn_|Ogrodzenie|Siatka|Pilkochwyt|Telebim|Banda/.test(nazwa); s.renderOrder = /Szklo_|Siatka|Ogrodzenie|Pilkochwyt|Napis|Tablice|Herb$/.test(nazwa) ? 2 : 0;
     if (nazwa === 'Herb') s.renderOrder = 3; (N && !stale ? etapN : etapW).add(s);

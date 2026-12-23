@@ -35,6 +35,12 @@ Punkt odniesienia 51.758950825 N, 19.426292 E; oś boiska obrócona o 130,88° o
 | Wejścia na sektory | 1 na sektor, płaski korytarz z promenady bez schodów, wyjście przed rzędem 9, nadproże pod rzędem 14; tak samo nad tunelami narożnymi | uwaga użytkownika znającego stadion, zdjęcia z 2022 r. (wyjście F2, trybuna zachodnia) | poziom wysoka, liczba rzędów ok. 1 |
 | Strefa VIP: wystrój | czarne sufity z lampami, oś czasu, loże ze stołem i lamelami, szatnia z pomarańczowymi siedziskami | filmy ŁKS TV, lkslodz.pl/skybox | średnia |
 | Strefa VIP: rzuty pomieszczeń, klatka schodowa, tunel, położenie szatni | hol 32 × 11 m, klub 53 × 21 m, loże 4,2 × 6 m | dopasowane do bryły; znane tylko: 18 lóż po ok. 25 m², jedna podwójna, 2. piętro | **przyjęte, nie zmierzone** |
+| Jupitery: oprawa | rama z trzema listwami LED na jarzmie, ok. 1,2 × 1,0 m | zdjęcia z kwietnia 2022 | kształt wysoka, wymiary szacunek |
+| Jupitery: górny rząd na okapie wschodu i zachodu | 4 grupy po 26 | zdjęcia dzienne i nocne | układ wysoka, liczba ok. 1–2 sztuk |
+| Jupitery: dolny pomost pod dachem | ciąg przez długie trybuny i łuki do drugiego dźwigara krótkich trybun; po 17 opraw na pole, 15 w łuku, 5 na końcu krótkiej trybuny | zdjęcia, północ i wschód widoczne wprost | układ wysoka, liczba średnia; południe i łuki zachodnie przez symetrię |
+| Kierunki poszczególnych opraw i miejsca głośników | wachlarz odczytany z obrotu opraw na zdjęciu | zdjęcia | przybliżenie |
+| Oprawa z meczu otwarcia: podział na pasy, zasięg kartoniady, położenie sektorówki | wschód, południe, łuki południowe; czerwień w rzędach 11–18 | zdjęcie z trybuny północnej | wysoka; łuk północno-wschodni poza kadrem, bez kartonów |
+| Napis na sektorówce | „Największa Łodzi duma” | odczyt z nieostrego zdjęcia | średnia |
 | Oprawy na głowicach słupów: biały naświetlacz i ciepła lampa obok | u nas na każdym słupie, z 15,5 m | film z meczu ŁKS – Jagiellonia | rodzaj i miejsce średnia, liczba i moc szacunek |
 | Osobne podświetlenie w samych lejach | nie dodane | na filmach nie widać opraw w leju; jaśnieje od opraw ze słupów i od murawy | średnia |
 | Czarne oznaczenia sektorów nad wyjściami na trybuny | wschód potwierdzony: F2, F3 | film „Stadium Tour”, listopad 2024 | F2 i F3 wysoka, reszta **przez analogię** |

@@ -6,6 +6,7 @@
 <meta name="description" content="Stadion Miejski im. Władysława Króla w Łodzi: rekonstrukcja 3D na podstawie ortofotomapy, danych OSM i zdjęć.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 8 8%22%3E%3Ccircle cx=%224%22 cy=%224%22 r=%224%22 fill=%22%23d5152c%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/src/styl.css">
+<link rel="preload" as="fetch" crossorigin href="assets/stadion.json"><link rel="preload" as="fetch" crossorigin href="assets/stadion.glb"><link rel="preload" as="fetch" crossorigin href="assets/krzeselka.bin"><link rel="preload" as="fetch" crossorigin href="assets/otoczenie.json">
 </head>
 <body>
 <canvas id="scena" aria-label="Model 3D stadionu"></canvas><div id="kurtyna"></div>
@@ -17,7 +18,7 @@
   <div class="grupa" role="group" aria-label="Pora">
     <button data-pora="dzien">Dzień</button><button data-pora="zachod">Zachód</button><button data-pora="noc">Mecz nocą</button></div>
   <div class="grupa" role="group" aria-label="Scena">
-    <button data-prz="kibice" aria-pressed="false">Kibice</button><button data-prz="pokaz" aria-pressed="false">Pokaz świateł</button><button data-etap="1">Etap 2015</button></div>
+    <button data-prz="kibice" aria-pressed="false">Kibice</button><button data-prz="oprawa" aria-pressed="false" title="Kartoniada i sektorówka z meczu otwarcia">Oprawa</button><button data-prz="pokaz" aria-pressed="false">Pokaz świateł</button><button data-etap="1">Etap 2015</button></div>
 </nav>
 <p id="podp" role="status"></p>
 <div id="start"><div><strong>Stadion Króla</strong><div id="pasek"><i></i></div><span id="etapw">Wczytuję model</span></div></div>

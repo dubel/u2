@@ -6,6 +6,7 @@ import { Swiatlo, type Pora } from './swiatlo';
 import { U, wczytajStadion, type Opisy } from './stadion';
 import { Krzesla, STRONY, wczytajMiejsca } from './krzesla';
 import { Kibice } from './kibice';
+import { Oprawa } from './oprawa';
 import { wczytajOtoczenie } from './otoczenie';
 import { Kamera, type Tryb } from './kamera';
 import { BTN } from './gamepad';
@@ -29,21 +30,27 @@ async function start() {
   const opisy = (await (await fetch('assets/stadion.json')).json()) as Opisy;
   const [stadion, miejsca, otoczenie] = await Promise.all([wczytajStadion(opisy, (f) => postep(.05 + f * .4, 'Wczytuję model')), wczytajMiejsca(), wczytajOtoczenie(renderer.capabilities.getMaxAnisotropy())]);
   const lampy = opisy.lampy.map(([x, y]) => new THREE.Vector2(x, -y)); postep(.6, 'Ustawiam 18 tysięcy krzesełek'); await new Promise((r) => setTimeout(r));
-  const krzesla = new Krzesla(miejsca), kibice = new Kibice(), swiatlo = new Swiatlo(scene, renderer); scene.add(stadion.root, krzesla.grupa, otoczenie.grupa, kibice.mesh); kibice.mesh.visible = false; scene.updateMatrixWorld(true);
+  const krzesla = new Krzesla(miejsca), kibice = new Kibice(), oprawa = new Oprawa(), swiatlo = new Swiatlo(scene, renderer); scene.add(stadion.root, krzesla.grupa, otoczenie.grupa, kibice.mesh, oprawa.grupa); kibice.mesh.visible = false; scene.updateMatrixWorld(true);
   U.uLampy.value = lampy; const kam = new Kamera(camera, canvas, stadion.kolizje); kam.sciemnij = (v) => { $('#kurtyna').style.opacity = String(v); };
-  let pokaz = false, pelny = true, budowa: number | null = null;
-  const przyciski = () => { $$('[data-tryb]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tryb === kam.tryb))); $$('[data-pora]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pora === swiatlo.pora))); $('[data-prz=kibice]').setAttribute('aria-pressed', String(kibice.mesh.visible)); $('[data-prz=pokaz]').setAttribute('aria-pressed', String(pokaz)); $('[data-etap]').textContent = pelny ? 'Etap 2015' : 'Zbuduj resztę'; };
+  let pokaz = false, zOprawa = false, pelny = true, budowa: number | null = null;
+  const przyciski = () => { $$('[data-tryb]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tryb === kam.tryb))); $$('[data-pora]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pora === swiatlo.pora))); $('[data-prz=kibice]').setAttribute('aria-pressed', String(kibice.mesh.visible)); $('[data-prz=pokaz]').setAttribute('aria-pressed', String(pokaz)); $('[data-prz=oprawa]').setAttribute('aria-pressed', String(zOprawa)); $('[data-etap]').textContent = pelny ? 'Etap 2015' : 'Zbuduj resztę'; };
   function pora(p: Pora) {
     swiatlo.ustaw(p); const noc = p === 'noc'; U.uNoc.value = noc ? 1 : 0; U.uSun.value.copy(swiatlo.slonce.position).normalize(); U.uSunColor.value.copy(swiatlo.slonce.color).multiplyScalar(swiatlo.slonce.intensity);
     otoczenie.ustaw(noc, new THREE.Color(noc ? 0x0d1424 : p === 'zachod' ? 0x8a7d8c : 0x9fb6cc).multiplyScalar(noc ? 1.2 : 1.15)); postfx.setBeams(swiatlo.beams()); postfx.haze = noc ? .00026 : 0; postfx.bloom = noc ? .55 : p === 'zachod' ? .22 : .08;
-    kibice.swiatlo(noc ? new THREE.Color(1.75, 1.78, 1.84) : p === 'zachod' ? new THREE.Color(.62, .5, .46) : new THREE.Color(.82, .84, .88)); przyciski();
+    const kl = noc ? new THREE.Color(1.75, 1.78, 1.84) : p === 'zachod' ? new THREE.Color(.62, .5, .46) : new THREE.Color(.82, .84, .88); kibice.swiatlo(kl); oprawa.swiatlo(kl); przyciski();
   }
   async function tlum(on: boolean) { if (on && !kibice.gotowe) { const b = $<HTMLButtonElement>('[data-prz=kibice]'); b.disabled = true; try { await kibice.wczytaj(miejsca); } catch { podpowiedz('Nie udało się wczytać kibiców. Sprawdź połączenie i spróbuj ponownie.'); on = false; } b.disabled = false; } kibice.mesh.visible = on; kibice.etap(pelny); kibice.klip(pokaz ? 'Jump' : swiatlo.noc ? 'Scarf' : 'Clap'); przyciski(); }
+  /** kartoniada i sektorówka: tylko z kibicami i pełnym stadionem */
+  async function zOprawy(on: boolean) {
+    if (on) { if (!pelny) etap(true, false); await tlum(true); if (!kibice.mesh.visible) return; try { await oprawa.wczytaj(miejsca); } catch { podpowiedz('Nie udało się wczytać oprawy. Sprawdź połączenie i spróbuj ponownie.'); return; } }
+    zOprawa = on; oprawa.pokaz(on); kibice.oprawa(on); przyciski();
+  }
   function etap(p: boolean, animuj = true) {
-    pelny = p; krzesla.pokazEtap(p); if (p) stadion.etapN.visible = true;
+    if (!p && zOprawa) { void zOprawy(false); oprawa.natychmiast(); } pelny = p; krzesla.pokazEtap(p); if (p) stadion.etapN.visible = true;
     if (p && animuj) { budowa = -1; U.uBudowa.value = -1; podpowiedz('2019–2022: trybuny północna, wschodnia i południowa'); } else { budowa = null; U.uBudowa.value = 100; stadion.etapN.visible = p; if (!p) podpowiedz('2015: trybuna zachodnia z łukami, 5700 miejsc'); }
     if (kibice.gotowe) kibice.etap(p); swiatlo.odswiezCienie(); przyciski();
   }
+  const bezLudzi = (on: boolean) => { if (!on && zOprawa) { void zOprawy(false); oprawa.natychmiast(); } void tlum(on); };
   function usiadz(i: number) { const d = miejsca.poz, k = i * 4, y = d[k + 2] + 1.22, a = d[k + 3], p = new THREE.Vector3(d[k] + Math.sin(a) * .1, y, -d[k + 1] + Math.cos(a) * .1); camera.fov = 66; camera.updateProjectionMatrix(); kam.doPunktu(p, new THREE.Vector3(p.x * .12, 1, p.z * .25), 'miejsce'); podpowiedz(`Trybuna: ${STRONY[miejsca.dane[k + 1]]}, rząd ${miejsca.dane[k + 2] + 1}. Przeciągnij, żeby się rozejrzeć.`, 6000); }
   const losowe = () => { let i = 0; do i = Math.floor(Math.random() * miejsca.n); while (miejsca.dane[i * 4 + 1] === 9 || (!pelny && miejsca.poz[i * 4] > 0) || (!pelny && ![3, 4, 5, 8].includes(miejsca.dane[i * 4 + 1]))); usiadz(i); };
   // trasy: od kołowrotu na krzesełko, strefa VIP, tunel
@@ -62,24 +69,25 @@ async function start() {
     kam.ustaw(t);
   }
   $$('[data-tryb]').forEach((b) => b.addEventListener('click', () => { tryb(b.dataset.tryb as Tryb); b.blur(); })); $$('[data-pora]').forEach((b) => b.addEventListener('click', () => { pora(b.dataset.pora as Pora); if (kibice.mesh.visible) void tlum(true); b.blur(); }));
-  $('[data-prz=kibice]').addEventListener('click', () => void tlum(!kibice.mesh.visible)); $('[data-prz=pokaz]').addEventListener('click', () => { pokaz = !pokaz; if (pokaz && !swiatlo.noc) pora('noc'); if (kibice.mesh.visible) void tlum(true); przyciski(); }); $('[data-etap]').addEventListener('click', () => etap(!pelny));
+  $('[data-prz=kibice]').addEventListener('click', () => bezLudzi(!kibice.mesh.visible)); $('[data-prz=oprawa]').addEventListener('click', () => { if (!zOprawa && !swiatlo.noc) pora('noc'); void zOprawy(!zOprawa); }); $('[data-prz=pokaz]').addEventListener('click', () => { pokaz = !pokaz; if (pokaz && !swiatlo.noc) pora('noc'); if (kibice.mesh.visible) void tlum(true); przyciski(); }); $('[data-etap]').addEventListener('click', () => etap(!pelny));
   kam.zmiana = (t) => { if (t !== 'trasa') wybor.value = ''; przyciski(); };
   // klik (bez przeciągnięcia) w krzesełko: widok z tego miejsca
   const ray = new THREE.Raycaster(); let dol = [0, 0, 0]; canvas.addEventListener('pointerdown', (e) => { dol = [e.clientX, e.clientY, performance.now()]; });
   canvas.addEventListener('pointerup', (e) => { if (Math.hypot(e.clientX - dol[0], e.clientY - dol[1]) > 5 || performance.now() - dol[2] > 350) return; ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera); const i = krzesla.traf(ray, pelny ? [stadion.etapW, stadion.etapN] : [stadion.etapW]); if (i >= 0) usiadz(i); });
 
   rozmiar(); postep(.75, 'Zapalam światła'); await new Promise((r) => setTimeout(r)); const p0 = (Q.get('pora') as Pora) || 'dzien'; pora(p0);
-  await renderer.compileAsync(scene, camera, scene); postep(1, 'Gotowe'); przyciski(); $('#panel').hidden = false; if (Q.has('czysto')) document.body.classList.add('czysto');
-  if (Q.has('kibice')) await tlum(true); if (Q.get('etap') === '2015') etap(false);
+  // shadery pod ten sam cel co w klatce: inny cel to inny program i druga, blokująca kompilacja
+  renderer.setRenderTarget(postfx.sceneTarget); const shadery = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await shadery; postep(1, 'Gotowe'); przyciski(); $('#panel').hidden = false; if (Q.has('czysto')) document.body.classList.add('czysto');
+  if (Q.has('kibice')) await tlum(true); if (Q.has('oprawa')) await zOprawy(true); if (Q.get('etap') === '2015') etap(false);
   let t0 = performance.now(), zegar = 0; const stop = Q.has('stop');
   function klatka(t: number) {
     requestAnimationFrame(klatka); const raw = t - t0; t0 = t; const dt = Math.min(raw, 100) / 1000; zegar += dt; if (!stalaSkala && !stop && jakosc.frame(raw)) rozmiar();
-    if (!stop) kam.update(dt); const P = kam.pad; if (P.pressed(BTN.VIEW)) tryb('orbita'); if (P.pressed(BTN.Y)) losowe(); if (P.pressed(BTN.X)) void tlum(!kibice.mesh.visible); if (P.pressed(BTN.MENU)) tryb('film'); if (P.pressed(BTN.UP)) { const l: Pora[] = ['dzien', 'zachod', 'noc']; pora(l[(l.indexOf(swiatlo.pora) + 1) % 3]); }
+    if (!stop) kam.update(dt); const P = kam.pad; if (P.pressed(BTN.VIEW)) tryb('orbita'); if (P.pressed(BTN.Y)) losowe(); if (P.pressed(BTN.X)) bezLudzi(!kibice.mesh.visible); if (P.pressed(BTN.MENU)) tryb('film'); if (P.pressed(BTN.UP)) { const l: Pora[] = ['dzien', 'zachod', 'noc']; pora(l[(l.indexOf(swiatlo.pora) + 1) % 3]); }
     if (budowa !== null) { budowa += dt * 4.6; U.uBudowa.value = budowa; if (budowa > 30) { budowa = null; U.uBudowa.value = 100; swiatlo.odswiezCienie(); } }
     U.uPokaz.value += ((pokaz ? 1 : 0) - U.uPokaz.value) * Math.min(1, dt * 3);
-    swiatlo.niebo.material.uniforms.czas.value = zegar; stadion.tik(zegar, dt); krzesla.update(camera.position); if (kibice.mesh.visible) kibice.update(dt); camera.updateMatrixWorld(); renderer.info.reset(); gpu.begin(); postfx.render(); gpu.end();
+    swiatlo.niebo.material.uniforms.czas.value = zegar; stadion.tik(zegar, dt); krzesla.update(camera.position); if (kibice.mesh.visible) kibice.update(dt); if (oprawa.grupa.visible) oprawa.update(dt); kam.glebia(); camera.updateMatrixWorld(); renderer.info.reset(); gpu.begin(); postfx.render(); gpu.end();
   }
-  requestAnimationFrame(klatka); $('#start').classList.add('gotowe');
-  if (import.meta.env.DEV || Q.has('debug')) Object.assign(window, { SK: { THREE, scene, camera, kam, krzesla, kibice, swiatlo, stadion, U, pora, tlum, etap, usiadz, trasa, opisy, gpu, renderer, info: () => ({ calls: renderer.info.render.calls, tri: renderer.info.render.triangles }), widok: (p: number[], c: number[], f = 50) => { kam.ustaw('orbita'); kam.orbita.enabled = false; camera.fov = f; camera.updateProjectionMatrix(); camera.position.set(p[0], p[1], p[2]); kam.orbita.target.set(c[0], c[1], c[2]); camera.lookAt(c[0], c[1], c[2]); }, gotowe: true } });
+  requestAnimationFrame(klatka); $('#start').classList.add('gotowe'); otoczenie.doostrz(renderer).catch(() => {});   // bez sieci zostaje wersja 1024 px
+  if (import.meta.env.DEV || Q.has('debug')) Object.assign(window, { SK: { oprawa, zOprawy, THREE, scene, camera, kam, krzesla, kibice, swiatlo, stadion, U, pora, tlum, etap, usiadz, trasa, opisy, gpu, renderer, info: () => ({ calls: renderer.info.render.calls, tri: renderer.info.render.triangles }), widok: (p: number[], c: number[], f = 50) => { kam.ustaw('orbita'); kam.orbita.enabled = false; camera.fov = f; camera.updateProjectionMatrix(); camera.position.set(p[0], p[1], p[2]); kam.orbita.target.set(c[0], c[1], c[2]); camera.lookAt(c[0], c[1], c[2]); }, gotowe: true } });
 }
 start().catch((e) => { console.error(e); $('#etapw').textContent = 'Nie udało się uruchomić sceny 3D. Potrzebna jest przeglądarka z WebGL 2.'; });

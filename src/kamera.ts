@@ -55,6 +55,8 @@ export class Kamera {
   podloze(p: THREE.Vector3) { const dol = new THREE.Vector3(0, -1, 0); let w = this.promien(p, dol, 60);
     if (w === null || w > 1.3) { const v = this.promien(p.clone().add(new THREE.Vector3(.03, 0, .02)), dol, 60); if (v !== null && (w === null || v < w)) w = v; }   // promień w szczelinie między płytami
     return w === null ? 0 : Math.max(0, p.y - w); }
+  /** bliska płaszczyzna: przy pieszym 15 cm, w filmie i orbicie dalej, z lotu 1,5 m (rozdzielczość głębi przy 200 m: ok. 2 mm zamiast 2 cm) */
+  glebia() { const n = this.cam.position.y > 30 ? 1.5 : this.tryb === 'film' || this.tryb === 'orbita' ? .5 : .15; if (this.cam.near !== n) { this.cam.near = n; this.cam.updateProjectionMatrix(); } }
   /** ujęcie o numerze (zrzuty testowe) */
   kadr(i: number, u = .5) { const s = FILM[i]; this.uj = i; this.t = s.t * u; this.film(0); }
   private film(dt: number) {

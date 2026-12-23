@@ -1,0 +1,13 @@
+// Czas startu wersji z dist/: node tools/start.mjs [Mb/s] [ms opóźnienia]; świeży profil, więc zimna pamięć podręczna i shadery
+import puppeteer from 'puppeteer-core'; import { preview } from 'vite'; import fs from 'node:fs';
+const mb = +(process.argv[2] || 0), rtt = +(process.argv[3] || 30), exe = ['/usr/bin/google-chrome-stable', '/usr/bin/chromium'].find((p) => fs.existsSync(p)), srv = await preview({ preview: { port: 0 }, logLevel: 'error' });
+const b = await puppeteer.launch({ executablePath: exe, headless: true, protocolTimeout: 90000, args: ['--no-sandbox', '--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist'] });
+try {
+  const p = await b.newPage(), c = await p.createCDPSession(); await p.setViewport({ width: 1920, height: 1080 }); if (mb) { await c.send('Network.enable'); await c.send('Network.emulateNetworkConditions', { offline: false, latency: rtt, downloadThroughput: mb * 125000, uploadThroughput: 1e6 }); }
+  await p.evaluateOnNewDocument(() => { const E = (window.__e = []); addEventListener('DOMContentLoaded', () => { const n = document.querySelector('#etapw'); new MutationObserver(() => { const t = n.textContent; if (!E.length || E.at(-1)[1] !== t) E.push([Math.round(performance.now()), t]); }).observe(n, { childList: true, characterData: true, subtree: true }); }); });
+  if (process.env.PROFIL) { await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', { interval: 500 }); await c.send('Profiler.start'); }
+  await p.goto(srv.resolvedUrls.local[0] + '?debug', { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => document.querySelector('#start')?.classList.contains('gotowe'), { timeout: 40000, polling: 30 });
+  const r = await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r({ koniec: Math.round(performance.now()), etapy: window.__e, siec: performance.getEntriesByType('resource').map((q) => [q.name.split('/').pop(), Math.round(q.startTime), Math.round(q.responseEnd), Math.round(q.encodedBodySize / 1024)]) })))));
+  console.log('start', r.koniec, 'ms'); console.log(r.etapy.map((e) => e.join(' ')).join(' | ')); for (const s of r.siec) console.log('  ', s.join('  '));
+  if (process.env.PROFIL) { const { profile: q } = await c.send('Profiler.stop'), m = new Map(q.nodes.map((n) => [n.id, n])), t = {}; q.samples.forEach((s, i) => { const n = m.get(s).callFrame, k = (n.functionName || '(anon)') + ' ' + n.url.split('/').pop().slice(0, 14) + ':' + n.lineNumber + ':' + n.columnNumber; t[k] = (t[k] || 0) + q.timeDeltas[i] / 1000; }); for (const [k, v] of Object.entries(t).sort((a, b) => b[1] - a[1]).slice(0, 22)) console.log(v.toFixed(0).padStart(6), k); }
+} finally { await b.close(); srv.httpServer.close(); }

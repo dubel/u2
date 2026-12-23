@@ -12,6 +12,8 @@ npm run build            # dist/
 npm run model            # Blender: public/assets/stadion.glb, krzeselka.bin, stadion.json
 node tools/test.mjs      # test interakcji i czas GPU na dist/
 node tools/trasy.mjs     # drożność tras od kołowrotów do krzesełek
+node tools/mruga.mjs zdjecia/m dzien   # mrugnięcia w filmie, klatka po klatce
+node tools/start.mjs 30 40             # czas startu dist/ przy 30 Mb/s i 40 ms
 ```
 
 ## Sterowanie
@@ -24,6 +26,6 @@ node tools/trasy.mjs     # drożność tras od kołowrotów do krzesełek
 | widok z miejsca | klik w krzesełko | Y |
 | kibice, pora dnia | przyciski na dole | X, krzyżak w górę |
 
-Parametry adresu: `?pora=dzien|zachod|noc`, `?kibice`, `?etap=2015`, `?czysto` (bez interfejsu), `?skala=1` (stała rozdzielczość).
+Parametry adresu: `?pora=dzien|zachod|noc`, `?kibice`, `?oprawa` (kartoniada i sektorówka z meczu otwarcia), `?etap=2015`, `?czysto` (bez interfejsu), `?skala=1` (stała rozdzielczość).
 
 Wymiary i ich pewność: [docs/pomiary.md](docs/pomiary.md). Źródła i licencje: [docs/CREDITS.md](docs/CREDITS.md).
