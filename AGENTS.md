@@ -15,3 +15,4 @@ Zanim zaczniesz: `~/Documents/GitHub/gamedev-kb/AGENTS.md`.
 - Każdy wymiar ma wpis z pewnością w `docs/pomiary.md`; zmyślone elementy oznaczaj.
 - Oprawa: `src/oprawa.ts` (barwy kartonów, płachta), rysunek sektorówki `tools/build_sektorowka.py`.
 - `compileAsync` tylko pod `postfx.sceneTarget`; grunt ma otwór pod murawą, nie zasłaniaj go inną płaszczyzną na tej samej wysokości.
+- Ścieżki assetów pisz jako zwykły napis `'assets/plik'`: wtyczka w `vite.config.ts` dopisuje do nich skrót treści (`?v=…`). Ścieżki sklejanej z kawałków nie zobaczy.
