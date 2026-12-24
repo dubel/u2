@@ -119,7 +119,7 @@ def color(s, u, r, x, y):
     if s in ("NW", "SW"): p *= .75
     return int(rnd.random() < p)
 
-seats = []; SEC = {}
+seats = []; SEC = {}; STOPNIE = []             # czoła stopni pod numery rzędów: (strona, rząd, lewy i prawy koniec, dół, góra, zwrot)
 def facing(m, pts, d):
     """wielokąt zwrócony przodem ku d, niezależnie od kierunku obiegu strony"""
     q = np.array(pts, float); K.poly(m, pts if np.dot(np.cross(q[1] - q[0], q[2] - q[0]), d) > 0 else pts[::-1])
@@ -138,6 +138,8 @@ def rows():
                     if cut_west(s, f(d0, (a + b) / 2), r): continue
                     A0, B0, A1, B1 = side_pt(s, d0, f(d0, a)), side_pt(s, d0, f(d0, b)), side_pt(s, d1, f(d1, a)), side_pt(s, d1, f(d1, b))
                     iv = (A0[0] - A1[0], A0[1] - A1[1], 0); UP = (0, 0, 1)
+                    if t in ("aisle", "podest") and r > 0 and i == 0 and ln >= .95:
+                        dd = d0 + .66 if pod else d0; STOPNIE.append((s, r, side_pt(s, dd, f(dd, 0)), side_pt(s, dd, f(dd, 1)), (Z_PROM + z) / 2 if pod else (z + zp) / 2, z))
                     if pod:                         # podest w poziomie wejścia, za nim stopnie do biegów
                         D = [d0, d0 + .45, d0 + .66, d1]; H = [Z_PROM, (Z_PROM + z) / 2, z]
                         for j in range(3):
@@ -151,7 +153,7 @@ def rows():
                     if t == "aisle" and r > 0 and not nad:         # stopień pośredni w przejściu, żółta krawędź
                         g = d0 - TREAD * .45; A, B = side_pt(s, g, f(g, a)), side_pt(s, g, f(g, b)); h = (z + zp) / 2
                         facing(m, [(*A, h), (*B, h), (*B0, h), (*A0, h)], UP); facing(m, [(*A, zp), (*B, zp), (*B, h), (*A, h)], iv)
-                        e = d0 + .06; A2, B2 = side_pt(s, e, f(e, a)), side_pt(s, e, f(e, b)); facing("Zolty", [(*A0, z + .006), (*B0, z + .006), (*B2, z + .006), (*A2, z + .006)], UP)
+                        e = d0 + .06; A2, B2 = side_pt(s, e, f(e, a)), side_pt(s, e, f(e, b)); facing("Zolty", [(*A0, z + .014), (*B0, z + .014), (*B2, z + .014), (*A2, z + .014)], UP)      # 14 mm: pozycje w GLB zaokrąglane są do ok. 1 cm
 rows()
 K.phase = "W"
 for s in ("NW", "SW"):                              # 30. rząd łuków z 2015 r. na podwyższeniu pod wieńcem
@@ -161,6 +163,29 @@ for s, u, r, sek, rz, nr in UK.miejsca():
     d = UK.ds(r); x, y = side_pt(s, d, u); nx, ny = inward(s, d, u); k = color(s, u, r, x, y); z = zr(r) if r < ROWS else zr(ROWS - 1) + .35
     if cut_west(s, u, r): raise SystemExit(f"krzesełko poza trybuną: {sek} {rz}/{nr}")
     seats.append((x, y, z, math.atan2(nx, -ny), k, ORDER.index(s), max(0, r), litery(TEXT15, u, r, False) if s == "W" and abs(u) >= 16 else k, sek, rz, nr))
+
+RZEDY = []                                          # napisy do atlasu (kolejność = pole), rysuje je src/napisy.ts
+def numery():
+    """czarny szablon na czole stopnia: pośrodku numer rzędu, po bokach zakres miejsc najbliższego ciągu (raport z budowy, kwiecień 2022); treść z planu miejsc"""
+    W, H = .42, .12; wg = {}; pole = lambda n: RZEDY.index(n) if n in RZEDY else (RZEDY.append(n), len(RZEDY) - 1)[1]; Q = []
+    for q in seats:
+        if q[8] and q[5] < 8 and "Loża" not in q[8]: wg.setdefault(q[6], []).append(q)
+    for s, r, a, b, z0, z1 in STOPNIE:
+        a, b = np.array(a), np.array(b); c = (a + b) / 2; iv = -c      # ku boisku
+        e = (b - a) / np.linalg.norm(b - a); n = np.array([-e[1], e[0]]); n = n if n @ iv > 0 else -n; pr = np.array([-n[1], n[0]]); w = np.linalg.norm(b - a); L = {}
+        for q in wg.get(r, []):
+            v = np.array(q[:2]) - c; x = v @ pr
+            if abs(v @ n) < 1.1 and abs(x) < w / 2 + 1.1 and (np.sign(x) not in L or abs(x) < L[np.sign(x)][0]): L[np.sign(x)] = (abs(x), q)
+        if not L: continue
+        rz = min(L.values(), key=lambda k: k[0])[1][9]; sk = min(1, w / 1.12); N = [(0, str(rz))]
+        for zn, (_, q) in L.items(): nr = next(z for _, m, z in miejsca.PLAN[q[8]][q[9]] if z <= q[10] < z + m); m = next(m for _, m, z in miejsca.PLAN[q[8]][q[9]] if z == nr); N.append((zn * (w / 2 - .02 - W * sk / 2), f"{nr:02d}-{nr + m - 1:02d}"))
+        for x, txt in N: Q.append((s, c + n * .014 + pr * x, pr * W * sk / 2, (z0 + z1) / 2, min(H * sk, (z1 - z0) * .8) / 2, pole(txt)))
+    KOL = 8; WIE = math.ceil(len(RZEDY) / KOL)
+    for s, p, u, z, h, i in Q:
+        phase(s); k, w = i % KOL, i // KOL; T = [(k / KOL, 1 - (w + 1) / WIE), ((k + 1) / KOL, 1 - (w + 1) / WIE), ((k + 1) / KOL, 1 - w / WIE), (k / KOL, 1 - w / WIE)]
+        K.poly("Napis_Rzedy", [(*(p - u), z - h), (*(p + u), z - h), (*(p + u), z + h), (*(p - u), z + h)], T)
+    print("NUMERY RZEDOW", len(STOPNIE), "stopni,", len(Q), "napisów,", len(RZEDY), "różnych"); return KOL, WIE
+SIATKA_RZ = numery()
 
 def strip(m, s, d0, z0, d1, z1, u0=None, u1=None, size=3.2, flip=False, n=None):
     """pas wzdłuż strony między (d0,z0) a (d1,z1)"""
@@ -288,11 +313,6 @@ for s in ORDER:
             if s == "W" and abs(c) < 20: continue
             A, B, C, D = side_pt(s, 0, c - .95), side_pt(s, 0, c + .95), side_pt(s, -2.6, c + .95), side_pt(s, -2.6, c - .95)
             K.prism("Beton", [A, D, C, B] if s in "" else [D, C, B, A], 0, [.12, .12, 1.34, 1.34])
-        for c in AIS[s]:                            # barierki przy przejściach
-            for r in range(2, ROWS - 1, 3):
-                if (c in VOM[s] and VOM_R[0] - 1 <= r <= VOM_R[1] + 1) or cut_west(s, c, r + 1): continue
-                z = zr(r); z2 = zr(r + 1)
-                for u in ([c + (p + q) / 2 for p, q in biegi(s, c)] if c in VOM[s] and r > VOM_R[1] else (c,)): p, q = side_pt(s, r * TREAD + .2, u), side_pt(s, r * TREAD + 1.0, u); K.tube("Porecz", [(*p, z), (*p, z + .95), (*q, z2 + .95), (*q, z2)], .025, 5)
     else:                                           # tunel narożny: ściany, strop, czoło
         BW.wejscie(s, 0)
         for sg in (-1, 1):
@@ -650,7 +670,7 @@ print("KRZESELKA", len(home), "| zachód z łukami do osi:", sum(1 for s in home
 os.makedirs(ROOT + "/build", exist_ok=True); os.makedirs(ROOT + "/public/assets", exist_ok=True)
 SEK = miejsca.SEKTORY; a = np.array([s[:4] for s in seats], "<f4"); b = np.array([[s[4], s[5], s[6], s[7]] for s in seats], "u1"); e = np.array([[SEK.index(s[8]) if s[8] else 255, s[9], s[10], 0] for s in seats], "u1")
 open(ROOT + "/public/assets/krzeselka.bin", "wb").write(np.array([len(seats)], "<u4").tobytes() + a.tobytes() + b.tobytes() + e.tobytes())
-json.dump({"led": LED, "lampy": LAMP, "krzeselka": len(home), "sektory": SEK, "tablice": wnetrza.TABLICE, "siatka": [wnetrza.KOL, wnetrza.WIE], "trasy": BW.trasy()}, open(ROOT + "/public/assets/stadion.json", "w"))
+json.dump({"led": LED, "lampy": LAMP, "krzeselka": len(home), "sektory": SEK, "tablice": wnetrza.TABLICE, "siatka": [wnetrza.KOL, wnetrza.WIE], "rzedy": RZEDY, "siatkaRzedow": SIATKA_RZ, "trasy": BW.trasy()}, open(ROOT + "/public/assets/stadion.json", "w"))
 ao = occlusion(K) if "--bez-ao" not in sys.argv else {k: np.ones(len(v)) for k, v in K.v.items()}
 bpy.ops.wm.read_factory_settings(use_empty=True); tris = 0
 for k in sorted(K.v):

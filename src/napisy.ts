@@ -67,3 +67,17 @@ export function telebim() {
   const [c, g] = plotno(1024, 524); g.fillStyle = '#0b0d12'; g.fillRect(0, 0, 1024, 524); g.fillStyle = CZERW; g.fillRect(0, 0, 1024, 96); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = `800 58px ${FONT}`; g.fillText('STADION KRÓLA', 512, 50); g.font = `800 210px ${FONT}`; g.fillText('ŁKS', 512, 262); g.font = `600 54px ${FONT}`; g.fillStyle = '#ffd9dc'; g.fillText('ŁÓDŹ 1908', 512, 440); return tex(c);
 }
+
+/** numery rzędów i zakresy miejsc na stopniach: czarna farba z szablonu (mostki w cyfrach), lista z buildera */
+export function numeryRzedow(lista: string[], [kol, wie]: [number, number]) {
+  const [c, g] = plotno(kol * 224, wie * 64); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 60px "Liberation Sans Narrow","Arial Narrow","Liberation Sans",Arial,sans-serif'; g.fillStyle = '#17181a';
+  lista.forEach((t, i) => { const x = (i % kol) * 224 + 112, y = Math.floor(i / kol) * 64 + 35, k = 40, x0 = x - (t.length - 1) * k / 2; [...t].forEach((z, j) => { g.fillText(z, x0 + j * k, y); if (/[0235689]/.test(z)) g.clearRect(x0 + j * k - 2, y - 32, 4, 62); }); });
+  return tex(c);
+}
+/** tabliczki na oparciach: biały owal, czarny numer; pole = numer, zerowe puste */
+export const TABLICZKI = [10, 10] as const;
+export function numeryMiejsc() {
+  const [kol, wie] = TABLICZKI, [c, g] = plotno(kol * 96, wie * 64); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 38px "Liberation Sans",Arial,sans-serif';
+  for (let i = 1; i < kol * wie; i++) { const x = (i % kol) * 96, y = Math.floor(i / kol) * 64; g.fillStyle = '#f7f7f4'; g.beginPath(); g.roundRect(x + 6, y + 6, 84, 52, 25); g.fill(); g.fillStyle = '#15171a'; g.fillText(String(i), x + 48, y + 34); }
+  return tex(c);
+}

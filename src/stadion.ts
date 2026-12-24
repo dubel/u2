@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { bandy, baner, herb, historia, napisLodz, napisStadion, szyld, tablice, telebim } from './napisy';
+import { bandy, baner, herb, historia, napisLodz, napisStadion, numeryRzedow, szyld, tablice, telebim } from './napisy';
 
 export interface Trasa { brama: string; p: [number, number, number][]; rzad?: number }
-export interface Opisy { lampy: [number, number][]; sektory: string[]; tablice: string[]; siatka: [number, number]; trasy: Record<string, Trasa> }
+export interface Opisy { lampy: [number, number][]; sektory: string[]; tablice: string[]; siatka: [number, number]; rzedy: string[]; siatkaRzedow: [number, number]; trasy: Record<string, Trasa> }
 
 /** wspólne uniformy materiałów: kierunek słońca (prześwit membrany), noc, pokaz świateł, wysokość budowy (etap 2022) */
 export const U = { uSun: { value: new THREE.Vector3() }, uSunColor: { value: new THREE.Color() }, uNoc: { value: 0 }, uCzas: { value: 0 }, uPokaz: { value: 0 }, uBudowa: { value: 100 }, tBeton: { value: null as THREE.Texture | null }, tTrawa: { value: null as THREE.Texture | null }, uLampy: { value: [] as THREE.Vector2[] } };
@@ -170,6 +170,7 @@ export async function wczytajStadion(opisy: Opisy, onProgress: (f: number) => vo
     else if (nazwa === 'Siatka_Bramki') m = siatka(0.12, 0xf0f0f0, 0.06, false);
     else if (nazwa === 'Pilkochwyt') m = siatka(0.14, 0x2c7a46, 0.022, false);
     else if (nazwa === 'Herb') m = znak(herb(), 1.1); else if (nazwa === 'Napis_Stadion') m = znak(napisStadion(), 1.6);
+    else if (nazwa === 'Napis_Rzedy') m = latka(new THREE.MeshStandardMaterial({ map: numeryRzedow(opisy.rzedy, opisy.siatkaRzedow), roughness: .9, transparent: true, alphaTest: .05, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), { klucz: nazwa, budowa, lampy: true });
     else if (nazwa === 'Napis_Lodz') m = znak(napisLodz(), 0.5, { opacity: 0.62 });
     else if (nazwa === 'Herb_Tlo') m = latka(new THREE.MeshStandardMaterial({ color: 0xf0f1ef, roughness: 0.5 }), { klucz: nazwa, budowa, po: 'e += vec3(.95, .97, 1.) * uNoc * .75;' });
     else if (nazwa === 'Banda' || nazwa === 'Telebim') {

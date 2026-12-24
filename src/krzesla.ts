@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { numeryMiejsc, TABLICZKI } from './napisy';
 import { latka } from './stadion';
 
 export interface Miejsca { n: number; poz: Float32Array; dane: Uint8Array; bilet: Uint8Array }   // x,y,z(sceny),yaw | barwa, strona, rząd modelu, barwa 2015 | sektor (255: ławka), rząd i miejsce z biletu, 0
@@ -26,8 +27,15 @@ function dalekie() {
   const w = .21; f([[-w, .42, .16], [w, .42, .16], [w, .42, -.15], [-w, .42, -.15]]); f([[-w, .42, -.15], [w, .42, -.15], [w, .82, -.24], [-w, .82, -.24]]); f([[w, .36, -.17], [-w, .36, -.17], [-w, .82, -.26], [w, .82, -.26]]);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
 }
+/** tabliczka z numerem u góry oparcia, od strony siedzącego (zdjęcia: owal ok. 7 x 5 cm) */
+function tabliczki(ile: number) {
+  const g = new THREE.PlaneGeometry(.08, .053).rotateX(-.2).translate(0, .745, -.217), nr = new THREE.InstancedBufferAttribute(new Float32Array(ile), 1); g.setAttribute('aNr', nr);
+  const map = numeryMiejsc(); map.flipY = true; const m = latka(new THREE.MeshStandardMaterial({ map, roughness: .45, alphaTest: .4, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), { klucz: 'tabliczki', budowa: true, lampy: true }), o = m.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => { o.call(m, s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aNr;').replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv = vec2(mod(aNr, ${TABLICZKI[0]}.) + uv.x, ${TABLICZKI[1] - 1}. - floor(aNr / ${TABLICZKI[0]}.) + uv.y) / vec2(${TABLICZKI[0]}., ${TABLICZKI[1]}.);`); };
+  const im = new THREE.InstancedMesh(g, m, ile); im.count = 0; im.frustumCulled = false; im.receiveShadow = true; return { im, nr };
+}
 export class Krzesla {
-  readonly grupa = new THREE.Group(); private daleko: THREE.InstancedMesh[] = []; private blisko: THREE.InstancedMesh; private nogi: THREE.InstancedMesh; private ostatnio = new THREE.Vector3(1e9, 0, 0); private kol: Float32Array; private kol15: Float32Array;
+  readonly grupa = new THREE.Group(); private daleko: THREE.InstancedMesh[] = []; private blisko: THREE.InstancedMesh; private nogi: THREE.InstancedMesh; private tab = tabliczki(2600); private ostatnio = new THREE.Vector3(1e9, 0, 0); private kol: Float32Array; private kol15: Float32Array;
   constructor(readonly m: Miejsca) {
     const mat = (b: boolean) => latka(new THREE.MeshStandardMaterial({ roughness: 0.38 }), { klucz: 'krzeslo' + b, budowa: b, lampy: true, wzor: 'alb *= vColor.rgb;' });
     const M = new THREE.Matrix4(), Y = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), S = new THREE.Vector3(1, 1, 1), P = new THREE.Vector3(), c = new THREE.Color(); const gd = dalekie(), gb = bliskie();
@@ -40,14 +48,14 @@ export class Krzesla {
     }
     this.blisko = new THREE.InstancedMesh(gb, mat(true), 2600); this.blisko.setColorAt(0, c); this.blisko.count = 0; this.blisko.frustumCulled = false; this.blisko.receiveShadow = true;
     const n = mergeGeometries([new THREE.BoxGeometry(.05, .3, .05).translate(-.13, .27, -.14), new THREE.BoxGeometry(.05, .3, .05).translate(.13, .27, -.14), new THREE.BoxGeometry(.34, .04, .05).translate(0, .38, -.12)])!;
-    this.nogi = new THREE.InstancedMesh(n, latka(new THREE.MeshStandardMaterial({ color: 0x8b9094, roughness: .5, metalness: .6 }), { klucz: 'nogi', budowa: true, lampy: true }), 2600); this.nogi.count = 0; this.nogi.frustumCulled = false; this.grupa.add(this.blisko, this.nogi);
+    this.nogi = new THREE.InstancedMesh(n, latka(new THREE.MeshStandardMaterial({ color: 0x8b9094, roughness: .5, metalness: .6 }), { klucz: 'nogi', budowa: true, lampy: true }), 2600); this.nogi.count = 0; this.nogi.frustumCulled = false; this.grupa.add(this.blisko, this.nogi, this.tab.im);
   }
   private macierz(i: number, M: THREE.Matrix4, q: THREE.Quaternion, P: THREE.Vector3, S: THREE.Vector3, Y: THREE.Vector3) { const p = this.m.poz, k = i * 4; q.setFromAxisAngle(Y, p[k + 3]); M.compose(P.set(p[k], p[k + 2], -p[k + 1]), q, S); }
   /** krzesełka do 26 m od kamery: pełna skorupa i stelaż */
   update(oko: THREE.Vector3) {
     if (oko.distanceToSquared(this.ostatnio) < 9) return; this.ostatnio.copy(oko); const p = this.m.poz, M = new THREE.Matrix4(), q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(1.03, 1.03, 1.03), Y = new THREE.Vector3(0, 1, 0), c = new THREE.Color(); let n = 0;
-    for (let i = 0; i < this.m.n && n < 2600; i++) { const k = i * 4, dx = p[k] - oko.x, dz = -p[k + 1] - oko.z, dy = p[k + 2] - oko.y; if (dx * dx + dy * dy + dz * dz > 676) continue; if (!this.etapN && !zachod(this.m.dane[k + 1])) continue; this.macierz(i, M, q, P, S, Y); this.blisko.setMatrixAt(n, M); this.nogi.setMatrixAt(n, M); this.blisko.setColorAt(n, c.fromArray(this.etapN ? this.kol : this.kol15, i * 3)); n++; }
-    this.blisko.count = this.nogi.count = n; this.blisko.instanceMatrix.needsUpdate = this.nogi.instanceMatrix.needsUpdate = true; if (this.blisko.instanceColor) this.blisko.instanceColor.needsUpdate = true;
+    for (let i = 0; i < this.m.n && n < 2600; i++) { const k = i * 4, dx = p[k] - oko.x, dz = -p[k + 1] - oko.z, dy = p[k + 2] - oko.y; if (dx * dx + dy * dy + dz * dz > 676) continue; if (!this.etapN && !zachod(this.m.dane[k + 1])) continue; this.macierz(i, M, q, P, S, Y); this.blisko.setMatrixAt(n, M); this.nogi.setMatrixAt(n, M); this.tab.im.setMatrixAt(n, M); this.tab.nr.setX(n, this.m.bilet[k + 2]); this.blisko.setColorAt(n, c.fromArray(this.etapN ? this.kol : this.kol15, i * 3)); n++; }
+    this.blisko.count = this.nogi.count = this.tab.im.count = n; this.tab.im.instanceMatrix.needsUpdate = this.tab.nr.needsUpdate = true; this.blisko.instanceMatrix.needsUpdate = this.nogi.instanceMatrix.needsUpdate = true; if (this.blisko.instanceColor) this.blisko.instanceColor.needsUpdate = true;
   }
   etapN = true;
   najblizsze(x: number, z: number) { let d2 = 1e9, id = 0; for (let i = 0; i < this.m.n; i++) { const d = (this.m.poz[i * 4] - x) ** 2 + (this.m.poz[i * 4 + 1] + z) ** 2; if (d < d2) { d2 = d; id = i; } } return id; }
