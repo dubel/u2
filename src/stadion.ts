@@ -26,9 +26,10 @@ const MATY: Record<string, Opis> = {
   Panel_Jasny: { color: 0x8e9195, roughness: 0.5, metalness: 0.2 }, Profil: { color: 0x3a3e43, roughness: 0.4, metalness: 0.5 },
   Zaluzja: { color: 0x6d7074, roughness: 0.5, metalness: 0.4, wzor: 'alb *= .45 + .55 * smoothstep(.0, .6, fract(w.y * 6.));' },
   Dach_Plaski: { color: 0x55585b, roughness: 0.95 },
-  Szklo: { color: 0x1b242b, ...SZKLO, po: 'e += vec3(1., .85, .62) * uNoc * (.25 + .5 * hash(floor(w.xz / 2.6)));' },
+  Szklo: { color: 0x1b242b, ...SZKLO, po: 'e += vec3(1., .90, .76) * uNoc * (.05 + .05 * smoothstep(0., 4., w.y));' },
   Szklo_Ciemne: { color: 0x0e1317, ...SZKLO, po: 'e += vec3(.7, .85, 1.) * uNoc * .12;' },
-  Fasada_Szklo: { color: 0x141c24, ...SZKLO, po: 'float q = abs(n.x) > .5 ? w.z : w.x; float p = hash(floor(vec2(q / 2.55, w.y / 1.585)) + 3.); e += mix(vec3(1., .8, .55), vec3(.85, .93, 1.), step(.7, p)) * uNoc * step(.52, p) * (.25 + .7 * fract(p * 7.3));' },
+  // przydymione szkło: w nocy tylko łagodna poświata od sufitów kondygnacji, płynnie zmienna wzdłuż elewacji, żeby napis ŁÓDŹ został czytelny
+  Fasada_Szklo: { color: 0x141c24, ...SZKLO, po: 'float q = abs(n.x) > .5 ? w.z : w.x; float g = .6 + .25 * sin(q * .23 + 1.) + .15 * sin(q * .61 + floor((w.y - 4.5) / 3.7) * 2.1); e += vec3(1., .92, .80) * uNoc * g * (.012 + .045 * pow(fract((w.y - 4.5) / 3.7), 2.));' },
   Szklo_Balustrada: { color: 0xa9c4c8, ...SZKLO, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide },
   Szklo_Dach: { color: 0xb8cbd6, metalness: 0, roughness: 0.12, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.2 },
   Stal: { color: 0xe4e6e4, roughness: 0.42, metalness: 0.1 }, Stal_Ciemna: { color: 0x4a4f54, roughness: 0.5, metalness: 0.5 }, Stal_Zielona: { color: 0x1f6b3c, roughness: 0.6 },

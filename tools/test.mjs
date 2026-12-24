@@ -3,9 +3,12 @@ import puppeteer from 'puppeteer-core'; import { preview } from 'vite'; import f
 const exe = ['/usr/bin/google-chrome-stable', '/usr/bin/chromium'].find((p) => fs.existsSync(p)), srv = await preview({ preview: { port: 0 }, logLevel: 'error' }), url = srv.resolvedUrls.local[0]; let zle = 0;
 const ok = (n, w, x = '') => { console.log(w ? 'OK  ' : 'FAIL', n, x); if (!w) zle++; }, b = await puppeteer.launch({ executablePath: exe, headless: true, args: ['--no-sandbox', '--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist'] });
 try {
-  const p = await b.newPage(); await p.setViewport({ width: 1920, height: 1080 }); const err = []; p.on('pageerror', (e) => err.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') err.push(m.text().slice(0, 300)); });
+  const p = await b.newPage(); await p.evaluateOnNewDocument(() => { navigator.getGamepads = () => []; });   // podłączony pad ruszałby kamerą
+  await p.setViewport({ width: 1920, height: 1080 }); const err = []; p.on('pageerror', (e) => err.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') err.push(m.text().slice(0, 300)); });
   await p.goto(url + '?debug&skala=1'); await p.waitForFunction(() => window.SK?.gotowe, { timeout: 30000 }); const cam = () => p.evaluate(() => SK.camera.position.toArray()), czekaj = (ms) => new Promise((r) => setTimeout(r, ms)), d = (a, c) => Math.hypot(...a.map((v, i) => v - c[i]));
   const a = await cam(); await czekaj(800); ok('film rusza kamerę', d(a, await cam()) > .3);
+  // kamera filmu nie może przechodzić przez żadną siatkę, także z otoczenia
+  const przelot = await p.evaluate(() => { const T = SK.THREE, rc = new T.Raycaster(), M = [], zle = []; SK.scene.traverseVisible((o) => { if (o.isMesh) M.push(o); }); for (let i = 0; i < 8; i++) { let q = null; for (let k = 0; k <= 40; k++) { SK.kam.kadr(i, k / 40); const c = SK.camera.position.clone(); if (q) { const v = c.clone().sub(q); rc.far = v.length(); rc.set(q, v.normalize()); if (rc.intersectObjects(M, false).length) zle.push(`${i}:${k}`); } q = c; } } return zle; }); ok('film nie przechodzi przez bryły', !przelot.length, przelot.join(' '));
   await p.evaluate(() => SK.widok([0, 20, 0], [48, 6, 0], 40)); await czekaj(200); await p.mouse.click(960, 540); await czekaj(2600); let c = await cam(); ok('klik w krzesełko sadza na wschodniej', c[0] > 42 && c[1] > 2 && c[1] < 20, c.map((v) => v.toFixed(1)));
   await p.evaluate(() => SK.widok([150, 70, 0], [66, 22, 0], 40)); await czekaj(200); await p.mouse.click(960, 540); await czekaj(400); ok('klik w dach nie sadza', (await cam())[0] > 149);
   await p.evaluate(() => SK.usiadz(2200)); await czekaj(2600); await p.screenshot({ path: 'zdjecia/miejsce.jpg', type: 'jpeg' });
