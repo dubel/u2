@@ -9,6 +9,7 @@ Punkt odniesienia 51.758950825 N, 19.426292 E; oś boiska obrócona o 130,88° o
 | Obrys dachu | wschód 78,4, zachód 81,5, północ i południe 99 m od środka | ortofotomapa 0,1 m, poprawka na pochylenie zdjęcia | wysoka (ok. 0,5 m) |
 | Dźwigary | 46 sztuk, moduł 12,6 m, z tego 17 z etapu 2015 | ortofotomapa; liczba 17 podana w publikacjach | wysoka |
 | Leje membrany | 8,9 m od krawędzi, na zachodzie 11,2 m; w środku pola, tuż nad wierzchem wieńca | ortofotomapa, potwierdzone na zdjęciach obiema kamerami | wysoka |
+| Pasy między membranami | blacha trapezowa, fałdy w poprzek pasa; z góry prawie biała, od spodu szara i ciemniejsza od membrany | zdjęcia z drona z 2016 r. i z 2022 r., spód ze zdjęć z trybun | materiał i barwa wysoka, rozstaw fałd szacunek |
 | Głębokość lejów | 3,2 m, dół obręczy ok. 18,9 m; wachlarz prętów do węzła na wieńcu | zdjęcia od południa i wschodu | średnia (ok. 0,5 m) |
 | Wysokość dachu | 25,8 m w najwyższym miejscu; zewnętrzna krawędź 21,5 m | 25,82 m z publikacji; krawędź ze zdjęć | pierwsza wysoka, druga średnia |
 | Promenada, wieniec | 4,75 m; wieniec 14,85–17,0 m, lico 27 m od pierwszego rzędu, na południu wysunięte do 28,9 m | położenie kamery odtworzone ze zdjęcia trybun (linie boiska) i zdjęcia elewacji południowej (węzły okapu) | wierzch wieńca wysoka, wysunięcie na południu szacunek |

@@ -489,7 +489,7 @@ for i in range(NT):
     K.phase = "W" if is_w(i) else "N"; o, ax, nrm, L, t = Frames[i]; ds = np.linspace(0, L, 11)
     for a, b in zip(ds[:-1], ds[1:]):
         q = [bp(i, a, 1), bp(i, a, -1), bp(i, b, -1), bp(i, b, 1)]; q = [p + np.array([0, 0, .12]) for p in q]; w = lambda d: band(i, d)
-        uv = [(-w(a), a), (w(a), a), (w(b), b), (-w(b), b)]; q, uv = q[::-1], uv[::-1]
+        uv = [(-w(a), a), (w(a), a), (w(b), b), (-w(b), b)]                 # wierzch patrzy w górę, spód w dół; odwrotnie warstwy zacieniają się nawzajem i pas jest czarny
         K.poly("Blacha", q, uv); K.poly("Blacha", [p - np.array([0, 0, .1]) for p in q[::-1]], uv[::-1])
     TL = np.linalg.norm(t - o); dsup = do_osi(o, ax); ZG = 19.7
     def zb(d): return ZO + (ZG - ZO) * (d / dsup) if d < dsup else ZG + (25.0 - ZG) * ((d - dsup) / (TL - dsup)) ** .82

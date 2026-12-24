@@ -36,7 +36,7 @@ const MATY: Record<string, Opis> = {
   Porecz: { color: 0xd3d8da, roughness: 0.45, metalness: 0.08 }, Palak: { color: 0xd3d8da, roughness: 0.45, metalness: 0.08 }, Palak_Blacha: { color: 0xc3c9cc, roughness: 0.55, metalness: 0.08, side: THREE.DoubleSide }, Porecz_Ciemna: { color: 0x3b3f44, roughness: 0.5, metalness: 0.6 }, Bramka: { color: 0xf4f4f4, roughness: 0.35 },
   Lej: { color: 0xd4d2ca, roughness: 0.7, side: THREE.DoubleSide },
   Membrana: { color: 0xf3f4f3, roughness: 0.62, side: THREE.DoubleSide, wzor: 'float szew = fuga(uvM.x / 6.2832 * 12., .016) * smoothstep(1., 3., uvM.y); alb *= 1. - .10 * szew; alb *= mix(vec3(.80, .79, .76), vec3(1.), smoothstep(.6, 5.5, uvM.y + 1.4 * szum(w.xz * .8)));', po: MEM() },
-  Blacha: { color: 0xe7ebee, roughness: 0.38, metalness: 0.15, wzor: 'alb *= .9 + .1 * smoothstep(-.6, .7, sin(uvM.y * 21.)) * clamp(1.4 - fwidth(uvM.y) * 7., 0., 1.);', po: 'e += vec3(1., .12, .16) * uPokaz * fala(w) * .5;' },
+  Blacha: { color: 0xe6e5df, roughness: 0.5, metalness: 0, wzor: 'alb *= .87 + .13 * mix(.5, smoothstep(-.6, .7, sin(uvM.y * 21.)) * 2. - 1., clamp(1.4 - fwidth(uvM.y) * 7., 0., 1.));', po: 'e += vec3(1., .12, .16) * uPokaz * fala(w) * .5;' },
   Lawka: { color: 0xc9d23a, roughness: 0.35, side: THREE.DoubleSide, transparent: true, opacity: 0.9 },
   Reflektor_Obudowa: { color: 0x3b4043, roughness: 0.5, metalness: 0.35 },
   // listwa: szyba nad rzędami soczewek co 7 cm; z daleka wzór zlewa się w jednolitą taflę
