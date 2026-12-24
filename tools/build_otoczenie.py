@@ -59,5 +59,5 @@ for e in Z:
         if abs(x) < H and abs(y) < H and not zakaz(x, y): add(x, y, rnd.uniform(.5, .85))
 for x, y, q in ((97, 60, .8), (98.5, 47, .95), (94, 33, .72), (97.5, 21, .9), (95, 11, .66), (99, 3, .85), (94, -9, .7), (97.5, -19, .95), (92, -31, .62), (91, 72, .6), (93, -47, .5), (-114, -38, .5), (-107, -62, .55), (-108, -70, .45)): add(x, y, q)      # pas przy al. Unii i trawniki, korony z ortofotomapy
 for y in np.arange(-150, -96, 11): add(strefa.unii_x(y) + 9, y, rnd.uniform(.55, .8))
-json.dump({"budynki": blds, "drzewa": trees, "drogi": [{"p": S([{"lat": a, "lon": b} for a, b in w["geometry"]]), "k": w["tags"].get("highway")} for w in D if "Unii" not in w["tags"].get("name", "")], "auta": strefa.auta()}, open(A + "otoczenie.json", "w"), separators=(",", ":"))
+json.dump({"budynki": blds, "drzewa": trees, "drogi": [{"p": S([{"lat": a, "lon": b} for a, b in w["geometry"]]), "k": w["tags"].get("highway")} for w in D if "Unii" not in w["tags"].get("name", "")], "auta": strefa.auta(), "ruch": strefa.ruch()}, open(A + "otoczenie.json", "w"), separators=(",", ":"))
 print("budynki", len(blds), "las", k, "drzewa", len(trees), "wielokąty", ok, spec)

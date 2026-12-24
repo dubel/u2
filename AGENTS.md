@@ -12,6 +12,7 @@ Zanim zaczniesz: `~/Documents/GitHub/gamedev-kb/AGENTS.md`.
 - Teren wokół stadionu: `tools/strefa.py` (maska nawierzchni, miejsca parkingowe, auta, mur, słup, krawężniki). Używają go oba buildery: `build_otoczenie.py` zapisuje maskę i auta, `build_stadion.py` geometrię, więc po zmianie uruchom oba.
 - Test: `npm run build && node tools/test.mjs && node tools/trasy.mjs && node tools/wybor.mjs` (drugi sprawdza drożność każdej trasy; uruchom po każdej zmianie geometrii).
 - Atlas Arena, Sport Arena i kasy przy al. Unii: `tools/hale.py`, materiały `At_*`, `Ha_*`, `Ks_*` (osobne siatki, żeby nie psuć dokładności kwantyzacji stadionu). Stałe środka i promieni Atlasa oraz bryły hali powtarzają się w shaderach (`cienHal`, wycięcie fosy w `src/otoczenie.ts`); zmieniaj razem.
+- Auta: `tools/build_auta.py` (oryginały z `zrodla/auta/`, poza repo) daje `auta.glb` i atlas; w scenie `src/auta.ts`: dwa `BatchedMesh` (stojące rzucają cień do mapy, jadące mają plamę cienia, bo mapa cieni jest statyczna), trzy poziomy szczegółów, ruch po osi `ruch` z `otoczenie.json`. Czwarta składowa koloru egzemplarza steruje kołami i światłami.
 - Krzesełka: liczba, numery i układ rzędów tylko z `tools/miejsca.txt` (plan miejsc klubu); położenie liczy `tools/miejsca.py`, razem z przejściami w łukach.
 - Każdy wymiar ma wpis z pewnością w `docs/pomiary.md`; zmyślone elementy oznaczaj.
 - Oprawa: `src/oprawa.ts` (barwy kartonów, płachta), rysunek sektorówki `tools/build_sektorowka.py`.

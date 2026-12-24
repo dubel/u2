@@ -11,6 +11,7 @@ button:focus-visible { outline: 2px solid var(--papier); outline-offset: 1px; } 
 button:disabled { opacity: .5; cursor: progress; }
 #podp { position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%); margin: 0; padding: 7px 14px; border-radius: 8px; background: #12161cd9; font-size: 14px; text-align: center; opacity: 0; transition: opacity .35s; pointer-events: none; max-width: calc(100vw - 32px); } #podp.jest { opacity: 1; }
 footer { position: fixed; right: 16px; bottom: 10px; font-size: 11px; opacity: .75; text-shadow: 0 1px 6px #000c; pointer-events: none; }
+footer a { color: inherit; pointer-events: auto; }
 #start { position: fixed; inset: 0; display: grid; place-items: center; background: #0b0e13; transition: opacity .8s; } #start.gotowe { opacity: 0; pointer-events: none; } #start > div { width: min(320px, 80vw); } #start strong { font-size: 34px; letter-spacing: -.01em; } #start span { font-size: 14px; opacity: .8; }
 #pasek { height: 4px; margin: 16px 0 10px; background: #ffffff22; } #pasek i { display: block; height: 100%; width: 0; background: var(--czerw); transition: width .3s; }
 #wybor { width: min(980px, calc(100vw - 24px)); height: min(820px, calc(100dvh - 24px)); padding: 16px; border: 0; border-radius: 14px; background: #12161c; color: var(--papier); } #wybor[open] { display: flex; flex-direction: column; gap: 10px; } #wybor::backdrop { background: #06080c99; }
@@ -20,3 +21,4 @@ footer { position: fixed; right: 16px; bottom: 10px; font-size: 11px; opacity: .
 .czysto #panel, .czysto header, .czysto footer, .czysto #podp, .czysto #start { display: none; }
 @media (max-width: 900px) { #panel { bottom: 30px; flex-wrap: nowrap; justify-content: flex-start; pointer-events: auto; overflow-x: auto; scrollbar-width: none; } .grupa { flex: none; } button { padding: 12px 13px; } #podp { bottom: 96px; width: max-content; } h1 { font-size: 22px; } footer { left: 16px; right: auto; font-size: 10px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (max-width: 380px) { footer { font-size: 9px; right: 8px; white-space: nowrap; } }

@@ -51,8 +51,16 @@ def auta():
         if rnd.random() < .5: out.append([76.3 + rnd.uniform(-.2, .2), y + rnd.uniform(-.5, .5), round(math.pi / 2 + (math.pi if rnd.random() < .5 else 0), 3)])
     for a, b in zip(ZATOKA[:-1], ZATOKA[1:]):
         if rnd.random() < .8: out.append([round((a[0] + b[0]) / 2, 2), (a[1] + b[1]) / 2, round(math.atan2(b[1] - a[1], b[0] - a[0]), 3)])
-    for y in (-52, -18, 33, 71, -110): out.append([round(unii_x(y) + (1.9 if y % 2 else -1.9), 2), y, round(math.atan2(8, unii_x(y + 4) - unii_x(y - 4)) + (0 if y % 2 else math.pi), 3)])
     return out
+def ruch():
+    """oś al. Unii na całej długości z OSM (data/osm/drogi.json), z południa na północ; po niej jeżdżą auta (src/auta.ts)"""
+    D = {w["id"]: [geo.to_scene(a, b) for a, b in w["geometry"]] for w in json.load(open(geo.ROOT + "/data/osm/drogi.json"))["ways"]}; out = []
+    for i in (601027905, 165296651, 563281432, 563281430, 1058667165, 1006465406, 601027906): out += D[i]
+    for p in UNII: out += p
+    czyste = [out[0]]
+    for p in out[1:]:
+        if math.dist(p, czyste[-1]) > 4: czyste.append(p)
+    return [[round(x, 2), round(y, 2)] for x, y in czyste]
 def latarnie(): return [[round(unii_x(y) - 5.2, 1), y] for y in range(-150, 150, 31)]
 
 def maska(plik, atlas):
@@ -68,7 +76,7 @@ def maska(plik, atlas):
     for z in TLO: D[2].polygon([px(p) for p in z], fill=255); D[0].polygon([px(p) for p in z], fill=0)
     for z in ZIELEN: D[2].polygon([px(p) for p in z], fill=255); D[0].polygon([px(p) for p in z], fill=0)
     for p in UNII: tasma(D[1], p, 8.6); tasma(D[0], p, 8.6, 0); tasma(D[2], p, 8.6, 0)
-    for p, w in ((ZATOKA, 2.8), ([(100, 75), (142, 74)], 6)): tasma(D[1], p, w); tasma(D[2], p, w, 0)
+    for p, w in ((ZATOKA, 4.0), ([(100, 75), (142, 74)], 6)): tasma(D[1], p, w); tasma(D[2], p, w, 0)
     tasma(D[1], SCIEZKA, 2.6); tasma(D[2], SCIEZKA, 2.6, 0); tasma(D[0], SCIEZKA[1:-2], 2.6, 0)
     for a, b in (((86, 99), (97, 100)), ((82, -90), (90, -92))): D[0].line([px(a), px(b)], fill=255, width=round(7 * s)); D[2].line([px(a), px(b)], fill=0, width=round(7 * s)); D[1].line([px(a), px((a[0] + 5, a[1]))], fill=0, width=round(7 * s))
     im = Image.merge("RGB", K).resize((3072, 3072), Image.LANCZOS); im.save(plik, lossless=True, quality=70); return K[0].resize((1400, 1400))

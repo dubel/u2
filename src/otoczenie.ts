@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { latka, U } from './stadion';
-interface Dane { budynki: { p: [number, number][]; h: number }[]; drzewa: [number, number, number, number][]; drogi: { p: [number, number][]; k: string }[]; auta: [number, number, number][] }
+import { wczytajAuta } from './auta';
+interface Dane { budynki: { p: [number, number][]; h: number }[]; drzewa: [number, number, number, number][]; drogi: { p: [number, number][]; k: string }[]; auta: [number, number, number][]; ruch: [number, number][] }
 
 function wytlocz(p: [number, number][], y0: number, y1: number, dach: number[], sciany: number[]) {
   const n = p.length; for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n]; sciany.push(a[0], y0, -a[1], b[0], y0, -b[1], b[0], y1, -b[1], a[0], y0, -a[1], b[0], y1, -b[1], a[0], y1, -a[1]); }
@@ -58,16 +59,7 @@ export async function wczytajOtoczenie(maxAniso: number) {
         #include <fog_fragment>
       }` });
   dm.uniforms.tA.value = atlas; for (const k of ['uSun', 'uSunColor', 'uNoc', 'uCzas'] as const) dm.uniforms[k] = U[k]; const drz = new THREE.Mesh(g, dm); drz.frustumCulled = false; G.add(drz);
-  // auta: bryła z profilu bocznego, szyby węższe u góry, koła; stoją na miejscach z buildera
-  { const bryla = (p: [number, number][], w: number, zw = 0) => { const s = new THREE.Shape(p.map((q) => new THREE.Vector2(...q))), g = new THREE.ExtrudeGeometry(s, { depth: w - .16, bevelEnabled: true, bevelSize: .06, bevelThickness: .08, bevelSegments: 1, curveSegments: 1 }).translate(0, 0, -(w - .16) / 2), a = g.attributes.position; if (zw) for (let i = 0; i < a.count; i++) if (a.getY(i) > 1.1) a.setZ(i, a.getZ(i) * zw); g.computeVertexNormals(); return g.toNonIndexed ? (g.index ? g.toNonIndexed() : g) : g; };
-    const kad = bryla([[-2.1, .28], [2.05, .28], [2.14, .55], [2.05, .74], [1.0, .92], [-1.55, .95], [-2.08, .9], [-2.16, .6]], 1.78), kab = bryla([[-1.62, .93], [1.0, .9], [.28, 1.38], [-.95, 1.42], [-1.4, 1.2]], 1.64, .84);
-    const kola = [-1, 1].flatMap((z) => [-1.3, 1.32].map((x) => new THREE.CylinderGeometry(.32, .32, .2, 12).rotateX(Math.PI / 2).translate(x, .32, z * .82).toNonIndexed())), lampy = [-1, 1].flatMap((x) => [-.62, .62].map((z) => new THREE.BoxGeometry(.12, .13, .4).translate(x * 2.12, .68, z).toNonIndexed())), g = mergeGeometries([kad, kab, ...kola, ...lampy].map((q) => { q.deleteAttribute('uv'); return q; }))!; const nl = g.attributes.position.count - lampy.length * 36; let z = 7; const l = () => (z = (z * 16807) % 2147483647) / 2147483647;
-    const lok = new Float32Array(g.attributes.position.count); for (let i = 0; i < lok.length; i++) lok[i] = g.attributes.position.getX(i); const nk = kad.attributes.position.count, nb = nk + kab.attributes.position.count, cz = new Float32Array(lok.length * 3), pp = g.attributes.position, nn = g.attributes.normal;
-    // kolor wierzchołka: 1 lakier (mnożony kolorem auta), ciemne szyby i opony, jasne lampy
-    for (let i = 0; i < lok.length; i++) { const t = i - (i % 3), sy = (pp.getY(t) + pp.getY(t + 1) + pp.getY(t + 2)) / 3, sx = (pp.getX(t) + pp.getX(t + 1) + pp.getX(t + 2)) / 3; let v = [1, 1, 1]; if (i >= nl) v = sx > 0 ? [1.5, 1.5, 1.45] : [.6, .04, .04]; else if (i >= nb) v = [.03, .03, .03]; else if (i >= nk) { if (nn.getY(i) < .85 || sy < 1.3) v = [.035, .045, .055]; } else if (sy < .36 && nn.getY(i) < -.3) v = [.08, .08, .08]; cz.set(v, i * 3); }
-    g.setAttribute('aCz', new THREE.BufferAttribute(cz, 3)); const mat = latka(new THREE.MeshStandardMaterial({ roughness: .26, metalness: .2 }), { klucz: 'auto', cien: true, wzor: 'alb = vCz.r > .99 && vCz.r < 1.01 ? vColor.rgb : vCz * .75;' }), o = mat.onBeforeCompile;
-    mat.onBeforeCompile = (s, r) => { o.call(mat, s, r); s.vertexShader = s.vertexShader.replace('varying vec3 vSwiat;', 'attribute vec3 aCz; varying vec3 vCz; varying vec3 vSwiat;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCz = aCz;'); s.fragmentShader = s.fragmentShader.replace('varying vec3 vSwiat;', 'varying vec3 vCz; varying vec3 vSwiat;'); };
-    const m = new THREE.InstancedMesh(g, mat, d.auta.length), M = new THREE.Matrix4(), c = new THREE.Color(), B = [0xe9eaea, 0x15171a, 0x8c9196, 0x3b4148, 0x7a1118, 0x1d3557, 0xc4c7c8, 0x2a2d31]; d.auta.forEach(([x, y, a], i) => { const sk = .94 + l() * .12, wys = .96 + l() * .22; m.setMatrixAt(i, M.makeRotationY(a).scale(new THREE.Vector3(sk, wys, 1)).setPosition(x, 0, -y)); m.setColorAt(i, c.setHex(B[Math.floor(l() * B.length)])); }); m.castShadow = m.receiveShadow = true; G.add(m); }
+  const auta = await wczytajAuta(d.auta, d.ruch, maxAniso); G.add(auta.grupa);
   // nocne światła ulic: poświaty wzdłuż dróg
   const lp: number[] = []; for (const r of d.drogi) for (let i = 0; i + 1 < r.p.length; i++) { const a = r.p[i], b = r.p[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = 14; s < L; s += 32) lp.push(a[0] + (b[0] - a[0]) * s / L, 8.5, -(a[1] + (b[1] - a[1]) * s / L)); }
 
@@ -78,5 +70,5 @@ export async function wczytajOtoczenie(maxAniso: number) {
     const b = await createImageBitmap(await (await fetch('assets/grunt_daleko.webp')).blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), x = new THREE.Texture(b); x.flipY = false; x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = maxAniso; x.needsUpdate = true;
     r.initTexture(x); tDaleko.value = x; daleko.dispose(); b.close();
   };
-  return { grupa: G, latarnie, doostrz, ustaw(noc: boolean, amb: THREE.Color) { latarnie.visible = noc; dm.uniforms.uAmb.value.copy(amb); } };
+  return { grupa: G, latarnie, doostrz, auta, ustaw(noc: boolean, amb: THREE.Color) { auta.ustaw(noc); latarnie.visible = noc; dm.uniforms.uAmb.value.copy(amb); } };
 }
