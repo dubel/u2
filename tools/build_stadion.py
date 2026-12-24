@@ -165,6 +165,11 @@ for s, u, r, sek, rz, nr in UK.miejsca():
     seats.append((x, y, z, math.atan2(nx, -ny), k, ORDER.index(s), max(0, r), litery(TEXT15, u, r, False) if s == "W" and abs(u) >= 16 else k, sek, rz, nr))
 
 RZEDY = []                                          # napisy do atlasu (kolejność = pole), rysuje je src/napisy.ts
+def palak(s, r, p, n, bok):
+    """pałąk przy krawędzi schodów (zdjęcia z 2022 r.): płaszczyzna wzdłuż biegu, półokrągła góra, skośna blacha, dolna noga podgięta do stopnia; p: krawędź przejścia na czole stopnia, n: ku boisku, bok: ku krzesełkom"""
+    phase(s); R, z = .19, zr(r); dz = zr(min(r + 1, ROWS - 1)) - z; q = p - bok * .05; P = lambda d, h: (*(q - n * d), z + h); a, b = .41, .41 + 2 * R; T = 1.02 + dz * .25; m = (a + b) / 2
+    K.tube("Palak", [P(a + .10, .04), P(a, .16), P(a, T - R)] + [P(m - R * math.cos(w), T - R + R * math.sin(w)) for w in (math.pi / 4, math.pi / 2, 3 * math.pi / 4)] + [P(b, T - R), P(b, 0)], .022, 6)
+    k = dz / TREAD * 2 * R; B = [P(a, T - .52), P(b, T - .52 + k), P(b, T - .30 + k), P(a, T - .30)]; K.poly("Palak_Blacha", B)
 def numery():
     """czarny szablon na czole stopnia: pośrodku numer rzędu, po bokach zakres miejsc najbliższego ciągu (raport z budowy, kwiecień 2022); treść z planu miejsc"""
     W, H = .42, .12; wg = {}; pole = lambda n: RZEDY.index(n) if n in RZEDY else (RZEDY.append(n), len(RZEDY) - 1)[1]; Q = []
@@ -177,8 +182,10 @@ def numery():
             v = np.array(q[:2]) - c; x = v @ pr
             if abs(v @ n) < 1.1 and abs(x) < w / 2 + 1.1 and (np.sign(x) not in L or abs(x) < L[np.sign(x)][0]): L[np.sign(x)] = (abs(x), q)
         if not L: continue
-        rz = min(L.values(), key=lambda k: k[0])[1][9]; sk = min(1, w / 1.12); N = [(0, str(rz))]
-        for zn, (_, q) in L.items(): nr = next(z for _, m, z in miejsca.PLAN[q[8]][q[9]] if z <= q[10] < z + m); m = next(m for _, m, z in miejsca.PLAN[q[8]][q[9]] if z == nr); N.append((zn * (w / 2 - .02 - W * sk / 2), f"{nr:02d}-{nr + m - 1:02d}"))
+        for zn, (_, q) in L.items():
+            if r % 2 == 0 and q[8] != "VIP": palak(s, r, c + pr * zn * w / 2, n, pr * zn)
+        rz = min(L.values(), key=lambda k: k[0])[1][9]; sk = min(1, w / 1.25); N = [(0, str(rz))]
+        for zn, (_, q) in L.items(): nr = next(z for _, m, z in miejsca.PLAN[q[8]][q[9]] if z <= q[10] < z + m); m = next(m for _, m, z in miejsca.PLAN[q[8]][q[9]] if z == nr); N.append((zn * (w / 2 - .09 - W * sk / 2), f"{nr:02d}-{nr + m - 1:02d}"))
         for x, txt in N: Q.append((s, c + n * .014 + pr * x, pr * W * sk / 2, (z0 + z1) / 2, min(H * sk, (z1 - z0) * .8) / 2, pole(txt)))
     KOL = 8; WIE = math.ceil(len(RZEDY) / KOL)
     for s, p, u, z, h, i in Q:

@@ -63,7 +63,7 @@ export class Krzesla {
   odswiez() { this.ostatnio.set(1e9, 0, 0); }
   /** krzesełko pod kursorem: trafione wprost albo najbliższe punktu na betonie (do 1,4 m); dach i ściany zasłaniają */
   traf(r: THREE.Raycaster, bryly: THREE.Object3D[]): number {
-    const tlo = r.intersectObjects(bryly, true).find((h) => !/Szklo_|Siatka|Pilkochwyt|Porecz/.test(h.object.name)); let best = tlo?.distance ?? Infinity, id = -1;
+    const tlo = r.intersectObjects(bryly, true).find((h) => !/Szklo_|Siatka|Pilkochwyt|Porecz|Palak/.test(h.object.name)); let best = tlo?.distance ?? Infinity, id = -1;
     for (const im of this.daleko) { if (!im.visible) continue; const h = r.intersectObject(im)[0]; if (h && h.distance < best) { best = h.distance; id = im.userData.id[h.instanceId!]; } }
     if (id >= 0 || !tlo) return id; let d2 = 1.96; const q = tlo.point, p = this.m.poz;
     for (let i = 0; i < this.m.n; i++) { if (!this.etapN && !zachod(this.m.dane[i * 4 + 1])) continue; const k = i * 4, d = (p[k] - q.x) ** 2 + (p[k + 2] + .4 - q.y) ** 2 + (p[k + 1] + q.z) ** 2; if (d < d2) { d2 = d; id = i; } }

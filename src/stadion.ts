@@ -33,7 +33,7 @@ const MATY: Record<string, Opis> = {
   Szklo_Balustrada: { color: 0xa9c4c8, ...SZKLO, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide },
   Szklo_Dach: { color: 0xb8cbd6, metalness: 0, roughness: 0.12, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.2 },
   Stal: { color: 0xe4e6e4, roughness: 0.42, metalness: 0.1 }, Stal_Ciemna: { color: 0x4a4f54, roughness: 0.5, metalness: 0.5 }, Stal_Zielona: { color: 0x1f6b3c, roughness: 0.6 },
-  Porecz: { color: 0x9aa0a4, roughness: 0.35, metalness: 0.8 }, Porecz_Ciemna: { color: 0x3b3f44, roughness: 0.5, metalness: 0.6 }, Bramka: { color: 0xf4f4f4, roughness: 0.35 },
+  Porecz: { color: 0xd3d8da, roughness: 0.45, metalness: 0.08 }, Palak: { color: 0xd3d8da, roughness: 0.45, metalness: 0.08 }, Palak_Blacha: { color: 0xc3c9cc, roughness: 0.55, metalness: 0.08, side: THREE.DoubleSide }, Porecz_Ciemna: { color: 0x3b3f44, roughness: 0.5, metalness: 0.6 }, Bramka: { color: 0xf4f4f4, roughness: 0.35 },
   Lej: { color: 0xd4d2ca, roughness: 0.7, side: THREE.DoubleSide },
   Membrana: { color: 0xf3f4f3, roughness: 0.62, side: THREE.DoubleSide, wzor: 'float szew = fuga(uvM.x / 6.2832 * 12., .016) * smoothstep(1., 3., uvM.y); alb *= 1. - .10 * szew; alb *= mix(vec3(.80, .79, .76), vec3(1.), smoothstep(.6, 5.5, uvM.y + 1.4 * szum(w.xz * .8)));', po: MEM() },
   Blacha: { color: 0xe7ebee, roughness: 0.38, metalness: 0.15, wzor: 'alb *= .9 + .1 * smoothstep(-.6, .7, sin(uvM.y * 21.)) * clamp(1.4 - fwidth(uvM.y) * 7., 0., 1.);', po: 'e += vec3(1., .12, .16) * uPokaz * fala(w) * .5;' },

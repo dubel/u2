@@ -3,7 +3,7 @@ import math, os
 from collections import defaultdict
 import numpy as np
 
-SMOOTH = {"Stal", "Membrana", "Lej"}
+SMOOTH = {"Palak", "Stal", "Membrana", "Lej"}
 NO_AO = {"Membrana", "Szklo_Dach", "Szklo_Okno"}            # przepuszczają światło; nie zasłaniają nieba w pełni
 
 class Kit:
