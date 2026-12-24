@@ -1,16 +1,18 @@
 import * as THREE from 'three';
 const plotno = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')!] as const; };
-function tex(c: HTMLCanvasElement) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = false; return t; }
+/** Płótno jest zwalniane po wysłaniu do GPU: Safari na iOS ma wspólny limit pamięci płócien. */
+function tex(c: HTMLCanvasElement) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = false; t.onUpdate = () => { c.width = c.height = 0; t.onUpdate = null; }; return t; }
 /** UV z Blendera (glTF: v odwrócone) — rysujemy normalnie, bez flipY */
 const BIEL = '#f4f4f2', CZERW = '#d5152c', FONT = '"Montserrat","Futura","Century Gothic","Liberation Sans",Arial,sans-serif';
 
-/** herb ŁKS: ścieżki odrysowane z wzoru klubowego, pole 1000 x 1000 */
+/** herb ŁKS: ścieżki odrysowane z wzoru klubowego, pole 1000 x 1000; te same w tools/kit.py (herb jako siatka), zmieniaj razem */
 const HERB = ['M461 86H543V187H461Z', 'M322 196H660C658 232 648 256 628 276H345C318 276 306 284 306 302C306 316 309 328 315 340V436L271 404C240 370 226 340 226 302C226 240 268 198 322 196Z',
   'M669 196H751C748 280 716 336 657 372C748 402 806 520 811 611H728C716 500 652 436 543 421V611H461V285H543V326C626 310 664 268 669 196Z', 'M323 339H405V564L323 504Z', 'M412 413L451 441V540L412 511Z',
   'M244 457L448 608V707L244 557Z', 'M323 628L405 688V717H323Z', 'M551 517L640 582C672 616 685 648 685 690C685 750 640 802 592 808H183L215 726H581C598 716 605 704 605 688V672C605 658 600 648 586 639L551 614Z', 'M323 817H403V834H691V916H323Z'];
 function znakHerbu(g: CanvasRenderingContext2D, x: number, y: number, bok: number, kolor: string) { g.save(); g.translate(x - bok / 2, y - bok / 2); g.scale(bok / 1000, bok / 1000); g.fillStyle = kolor; for (const d of HERB) g.fill(new Path2D(d)); g.restore(); }
-export function herb() { const [c, g] = plotno(1024, 1024); znakHerbu(g, 512, 512, 900, '#d5152c'); return tex(c); }
 export function baner() { const [c, g] = plotno(512, 704); g.fillStyle = '#b3101f'; g.fillRect(0, 0, 512, 704); g.fillStyle = '#8d0b17'; g.fillRect(0, 0, 512, 26); g.fillRect(0, 678, 512, 26); znakHerbu(g, 256, 350, 520, '#d9b566'); return tex(c); }
+/** biała flaga klubowa z czerwoną przeplatanką, proporcje płata 1,62 x 2,6 m */
+export function flagaHerb() { const [c, g] = plotno(512, 822); g.fillStyle = '#f1f1ef'; g.fillRect(0, 0, 512, 822); znakHerbu(g, 256, 411, 470, '#c4121f'); return tex(c); }
 /** oś czasu w korytarzu: czerwony pas i daty jak na filmie klubowym (układ własny) */
 export function historia() {
   const [c, g] = plotno(2048, 500); g.fillStyle = '#f1efea'; g.fillRect(0, 0, 2048, 500); g.fillStyle = CZERW; g.fillRect(0, 440, 2048, 60);

@@ -19,4 +19,6 @@ Zanim zaczniesz: `~/Documents/GitHub/gamedev-kb/AGENTS.md`.
 - Każdy wymiar ma wpis z pewnością w `docs/pomiary.md`; zmyślone elementy oznaczaj.
 - Oprawa: `src/oprawa.ts` (barwy kartonów, płachta), rysunek sektorówki `tools/build_sektorowka.py`.
 - `compileAsync` tylko pod `postfx.sceneTarget`; grunt ma otwór pod murawą, nie zasłaniaj go inną płaszczyzną na tej samej wysokości.
-- Ścieżki assetów pisz jako zwykły napis `'assets/plik'`: wtyczka w `vite.config.ts` dopisuje do nich skrót treści (`?v=…`). Ścieżki sklejanej z kawałków nie zobaczy.
+- Herb (`Herb`, `Herb_Maly`, `Wn_Herb`) to siatka z `Kit.herb()`, nie tekstura: znaki z przezroczystego płótna 2D znikały na iPhonie. Ścieżki powtarzają się w `src/napisy.ts` i `tools/kit.py`; zmieniaj razem.
+- Pamięć na telefonie: płótno 2D zwalnia się po wysłaniu do GPU (`tex()`), mapy cieni nieużywanej pory są usuwane. Po utracie kontekstu WebGL strona wczytuje się od nowa w tym samym widoku (`src/main.ts`), bo zwolnionych źródeł nie da się wysłać drugi raz.
+- Ścieżki assetów pisz jako zwykły napis `'assets/plik'`: wtyczka w `vite.config.ts` wstawia skrót treści do nazwy pliku w `dist/` (`stadion.<skrót>.glb`), żeby stary kod z cache nie dostał nowego modelu. Ścieżki sklejanej z kawałków nie zobaczy.

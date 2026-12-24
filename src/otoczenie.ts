@@ -34,7 +34,7 @@ export async function wczytajOtoczenie(maxAniso: number) {
   const o0 = gm.onBeforeCompile; gm.onBeforeCompile = (s, r) => { o0.call(gm, s, r); s.uniforms.tDaleko = tDaleko; s.uniforms.tBlisko = { value: blisko }; s.uniforms.tMaska = { value: maska }; s.fragmentShader = s.fragmentShader.replace('varying vec3 vSwiat;', `uniform vec2 uLampy[17]; uniform sampler2D tDaleko, tBlisko, tMaska; ${TRENING} varying vec3 vSwiat;`); };
   // otwór dokładnie pod murawą (88 x 128 m), osobno pas bliski i daleki: 2 cm różnicy pod płytą i trójkąty 8 km dawały z lotu pojedyncze klatki z kostką zamiast trawy
   const rama = (X: number, Y: number, x: number, y: number) => { const p = (a: number, b: number) => [[-a, -b], [a, -b], [a, b], [-a, b]].map((q) => new THREE.Vector2(...q)), s = new THREE.Shape(p(X, Y)); s.holes.push(new THREE.Path(p(x, y))); return new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2); };
-  const grunt = siatka(mergeGeometries([rama(300, 300, 44, 64), rama(4000, 4000, 300, 300)])!, gm, false); grunt.position.y = -.02; G.add(grunt);
+  const grunt = siatka(mergeGeometries([rama(300, 300, 44, 64), rama(4000, 4000, 300, 300)])!, gm, false); grunt.position.y = -.02; grunt.renderOrder = 5; G.add(grunt);   // drogi shader: po bryłach, przed niebem
   // budynki
   const da: number[] = [], sc: number[] = []; for (const b of d.budynki) wytlocz(b.p, 0, b.h, da, sc);
   G.add(siatka(geo(da), latka(new THREE.MeshStandardMaterial({ color: 0x6b6a68, roughness: .95 }), { klucz: 'dachy', wzor: 'alb *= .75 + .5 * szum(w.xz * .03);' }), false));

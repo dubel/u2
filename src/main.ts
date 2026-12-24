@@ -26,6 +26,15 @@ addEventListener('resize', rozmiar);
 const postep = (f: number, t: string) => { $('#pasek i').style.width = `${Math.round(f * 100)}%`; $('#etapw').textContent = t; };
 let podpT = 0; function podpowiedz(t: string, ms = 4500) { const e = $('#podp'); e.textContent = t; e.classList.add('jest'); clearTimeout(podpT); podpT = window.setTimeout(() => e.classList.remove('jest'), ms); }
 
+// Utrata kontekstu WebGL (na iPhonie przy braku pamięci albo po powrocie z tła): three wznawia rysowanie, ale bez światła otoczenia i bez tekstur
+// ze zwolnionych bitmap. Dlatego strona wczytuje się od nowa w tym samym widoku. Druga utrata w ciągu minuty: komunikat zamiast pętli.
+let zapisz: (() => object) | null = null;
+canvas.addEventListener('webglcontextlost', () => {
+  if (zapisz) sessionStorage.setItem('sk-stan', JSON.stringify(zapisz())); const teraz = Date.now(), pierwsza = teraz - Number(sessionStorage.getItem('sk-utrata') ?? 0) > 60000; sessionStorage.setItem('sk-utrata', String(teraz));
+  if (!pierwsza) { const s = $('#start'); s.classList.remove('gotowe'); $('#etapw').textContent = 'Przeglądarce zabrakło pamięci graficznej. Zamknij inne karty i dotknij ekranu, żeby wczytać ponownie.'; s.addEventListener('click', () => location.reload()); return; }
+  if (!document.hidden) location.reload(); else document.addEventListener('visibilitychange', () => location.reload(), { once: true });
+});
+
 async function start() {
   postep(.05, 'Wczytuję model');
   const opisy = (await (await fetch('assets/stadion.json')).json()) as Opisy;
@@ -78,10 +87,11 @@ async function start() {
   const ray = new THREE.Raycaster(); let dol = [0, 0, 0]; canvas.addEventListener('pointerdown', (e) => { dol = [e.clientX, e.clientY, performance.now()]; });
   canvas.addEventListener('pointerup', (e) => { if (Math.hypot(e.clientX - dol[0], e.clientY - dol[1]) > 5 || performance.now() - dol[2] > 350) return; ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera); const i = krzesla.traf(ray, pelny ? [stadion.etapW, stadion.etapN] : [stadion.etapW]); if (i >= 0) usiadz(i); });
 
-  rozmiar(); postep(.75, 'Zapalam światła'); await new Promise((r) => setTimeout(r)); const p0 = (Q.get('pora') as Pora) || 'dzien'; pora(p0);
+  rozmiar(); postep(.75, 'Zapalam światła'); await new Promise((r) => setTimeout(r)); const s0 = JSON.parse(sessionStorage.getItem('sk-stan') ?? 'null') as { pora: Pora; kibice: boolean; oprawa: boolean; pelny: boolean; kam: ReturnType<Kamera['stan']> } | null, p0 = s0?.pora || (Q.get('pora') as Pora) || 'dzien'; pora(p0);
   // shadery pod ten sam cel co w klatce: inny cel to inny program i druga, blokująca kompilacja
   renderer.setRenderTarget(postfx.sceneTarget); const shadery = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await shadery; postep(1, 'Gotowe'); przyciski(); $('#panel').hidden = false; if (Q.has('czysto')) document.body.classList.add('czysto');
-  if (Q.has('kibice')) await tlum(true); if (Q.has('oprawa')) await zOprawy(true); if (Q.get('etap') === '2015') etap(false);
+  if (s0?.kibice ?? Q.has('kibice')) await tlum(true); if (s0?.oprawa ?? Q.has('oprawa')) await zOprawy(true); if (s0 ? !s0.pelny : Q.get('etap') === '2015') etap(false); if (s0) kam.przywroc(s0.kam);
+  sessionStorage.removeItem('sk-stan'); zapisz = () => ({ pora: swiatlo.pora, kibice: kibice.mesh.visible, oprawa: zOprawa, pelny, kam: kam.stan() });
   let t0 = performance.now(), zegar = 0; const stop = Q.has('stop');
   function klatka(t: number) {
     requestAnimationFrame(klatka); const raw = t - t0; t0 = t; const dt = Math.min(raw, 100) / 1000; zegar += dt; if (!stalaSkala && !stop && jakosc.frame(raw)) rozmiar();
@@ -93,4 +103,8 @@ async function start() {
   requestAnimationFrame(klatka); $('#start').classList.add('gotowe'); otoczenie.doostrz(renderer).catch(() => {});   // bez sieci zostaje wersja 1024 px
   if (import.meta.env.DEV || Q.has('debug')) Object.assign(window, { SK: { wybor3d, oprawa, otoczenie, zOprawy, THREE, scene, camera, kam, krzesla, kibice, swiatlo, stadion, U, pora, tlum, etap, usiadz, trasa, opisy, gpu, renderer, info: () => ({ calls: renderer.info.render.calls, tri: renderer.info.render.triangles }), widok: (p: number[], c: number[], f = 50) => { kam.ustaw('orbita'); kam.orbita.enabled = false; camera.fov = f; camera.updateProjectionMatrix(); camera.position.set(p[0], p[1], p[2]); kam.orbita.target.set(c[0], c[1], c[2]); camera.lookAt(c[0], c[1], c[2]); }, gotowe: true } });
 }
-start().catch((e) => { console.error(e); $('#etapw').textContent = 'Nie udało się uruchomić sceny 3D. Potrzebna jest przeglądarka z WebGL 2.'; });
+start().catch(async (e) => {
+  console.error(e);
+  // Po publikacji stara strona z cache prosi o pliki, których już nie ma (skrót treści w nazwie): pobierz świeży index.html i zacznij od nowa, najwyżej raz na minutę.
+  const teraz = Date.now(); if (teraz - Number(sessionStorage.getItem('sk-swieza') ?? 0) > 60000) { sessionStorage.setItem('sk-swieza', String(teraz)); await fetch(location.href, { cache: 'reload' }).catch(() => {}); location.reload(); return; }
+  $('#etapw').textContent = 'Nie udało się uruchomić sceny 3D. Potrzebna jest przeglądarka z WebGL 2.'; });

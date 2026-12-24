@@ -57,6 +57,9 @@ export class Kamera {
     return w === null ? 0 : Math.max(0, p.y - w); }
   /** bliska płaszczyzna: przy pieszym 15 cm, w filmie i orbicie dalej, z lotu 1,5 m (rozdzielczość głębi przy 200 m: ok. 2 mm zamiast 2 cm) */
   glebia() { const n = this.cam.position.y > 30 ? 1.5 : this.tryb === 'film' || this.tryb === 'orbita' ? .5 : .15; if (this.cam.near !== n) { this.cam.near = n; this.cam.updateProjectionMatrix(); } }
+  /** widok do odtworzenia po ponownym wczytaniu strony (utrata kontekstu WebGL) */
+  stan() { return { tryb: this.tryb === 'trasa' ? 'spacer' as Tryb : this.tryb, p: this.cam.position.toArray(), q: this.cam.quaternion.toArray(), cel: this.orbita.target.toArray(), fov: this.cam.fov }; }
+  przywroc(s: ReturnType<Kamera['stan']>) { if (s.tryb === 'film') return; this.cam.position.fromArray(s.p); this.cam.quaternion.fromArray(s.q as [number, number, number, number]); this.ustaw(s.tryb); this.zKamery(); this.orbita.target.fromArray(s.cel); this.fov(s.fov); }
   /** ujęcie o numerze (zrzuty testowe) */
   kadr(i: number, u = .5) { const s = FILM[i]; this.uj = i; this.t = s.t * u; this.film(0); }
   private film(dt: number) {

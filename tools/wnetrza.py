@@ -165,7 +165,7 @@ class Budowa:
             t = [S(19.7, a - 1.1), S(19.7, a + 1.1)] if a > 20 else [S(19.7, a), S(19.7, a + 2.2)]; K.tube("Wn_Swiatlo", [(*t[0], .2), (*t[0], 2.45), (*t[1], 2.45), (*t[1], .2), (*t[0], .2)], .02, 4)
         # betonowa ściana obok: okrągły szary herb
         o = os_(32.6); c = np.array(S(20.1, 32.6)); u = np.array([-o[1], o[0]]); R = .72; n = 28; kr = [(*(c + o * .06 + u * R * math.cos(2 * math.pi * i / n)), 2.35 + R * math.sin(2 * math.pi * i / n)) for i in range(n)]
-        K.poly("Wn_Szara", kr); q = c + o * .075; w = .62; K.quad("Herb", (*(q - u * w), 2.35 - w), (*(q + u * w), 2.35 - w), (*(q + u * w), 2.35 + w), (*(q - u * w), 2.35 + w), 99, uv="unit")
+        K.poly("Wn_Szara", kr); q = c + o * .075; w = .62; K.quad("Herb_Maly", (*(q - u * w), 2.35 - w), (*(q + u * w), 2.35 - w), (*(q + u * w), 2.35 + w), (*(q - u * w), 2.35 + w), 99, uv="unit")
         luk("Trawa_Szt", 20.5, .015, 23.2, .015, 18.8, 25, "g")
         # lada z herbem, ściana z telewizorem i świetlówkami
         def lico(m, d, a, w, z0, z1, uv="unit"):                 # płaszczyzna ku wejściu; w prawo dla patrzącego od wejścia
@@ -267,7 +267,7 @@ class Budowa:
         self.tab("SKYBOX", (X(29.35), -11.2, 2.75), (0, 1), 1.6, .5); sd("Wn_Biala", 29.45, -13, -9.4, 2.4, 3.45)
         # klub VIP na poziomie tarasu
         Y = 26.5; C = 10.25
-        for a, b, c, d in ((15.6, 29.4, -Y, Y), (29.4, 37.2, -Y, -13), (29.4, 37.2, -9.4, Y), (35.7, 37.2, -13, -9.4)): pod("Wn_Drewno", a, b, c, d, Z2 + .005)
+        for a, b, c, d in ((15.6, 29.4, -Y, Y), (29.4, 37.2, -Y, -13), (29.4, 37.2, -9.4, Y), (35.7, 37.2, -13, -9.4)): pod("Wn_Drewno", a, b, c, d, Z2 + .005); pod("Beton_Spod", a, b, c, d, Z2 - .25, False)
         pod("Wn_Sufit", 15.6, 20, -15.6, 15.6, 9.1, False); [pod("Wn_Sufit", 16.7, 20, *sorted((sg * 15.6, sg * Y)), 9.1, False) for sg in (-1, 1)]; self.q("Wn_Ciemna", [(X(20), -Y, 9.1), (X(20), Y, 9.1), (X(20), Y, C), (X(20), -Y, C)], (-1, 0, 0))
         for a, b, c, d in ((20, 29.4, -Y, Y), (29.4, 37.2, -Y, -13), (29.4, 37.2, -9.4, Y)): pod("Wn_Sufit", a, b, c, d, C, False)
         self.lampy(20.4, 29.2, -Y, Y, C, 2.9, 3.0); self.lampy(29.6, 37, -9, Y, C, 2.6, 3.0); self.lampy(17, 19.6, -Y, Y, 9.1, 1.8, 3.0)
@@ -282,7 +282,7 @@ class Budowa:
         K.quad("Kolizja", (X(37.2), -Y, Z2), (X(37.2), Y, Z2), (X(37.2), Y, Z2 + 1.2), (X(37.2), -Y, Z2 + 1.2), 99)
         # loże: 18 zwykłych i prezydencka podwójnej szerokości, korytarz z osią czasu, część wspólna
         W, G0, G1, C3 = 4.2, 20.6, 25.8, 13.22; gran = [k * W for k in range(-10, 11) if k != 0]; loze = [(a, b) for a, b in zip(gran[:-1], gran[1:])]
-        for a, b, c, d in ((20.55, 29.4, -42.1, 42.1), (29.4, 37.2, -9.4, 20)): pod("Wn_Drewno", a, b, c, d, Z3 + .012); pod("Wn_Sufit", a, b, c, d, C3, False)
+        for a, b, c, d in ((20.55, 29.4, -42.1, 42.1), (29.4, 37.2, -9.4, 20)): pod("Wn_Drewno", a, b, c, d, Z3 + .012); pod("Beton_Spod", a, b, c, d, Z3 - .06, False); pod("Wn_Sufit", a, b, c, d, C3, False)
         for y in gran: sy("Wn_Ciemna", G0, G1, y, Z3, C3)
         drzwi = [(b - 1.35, b - .35) for a, b in loze]; sd("Wn_Biala", G1 + .06, -42, 42, Z3, C3, drzwi)
         nr = 19
@@ -332,7 +332,7 @@ class Budowa:
         x, y = X(15), 5.8; self.q("Wn_Herb", [(x + .9, y - .9, .04), (x + .9, y + .9, .04), (x - .9, y + .9, .04), (x - .9, y - .9, .04)], (0, 0, 1), uv="unit")
         # korytarze B1, B2 i B3, B4 w budynku, przedłużenie promenady
         for sg in (-1, 1):
-            a, b = sorted((sg * 27, sg * 50.4)); Zp = self.Z_PROM; pod("Wn_Posadzka", DW, 21.4, a, b, Zp + .002); pod("Wn_Sufit", DW, 21.4, a, b, 9.3, False); self.lampy(DW, 21.4, a, b, 9.3, 2.1, 3); sd("Wn_Szara", 21.4, a, b, Zp, 9.35); sy("Wn_Szara", DW, 21.4, sg * 27, Zp, 9.35)
+            a, b = sorted((sg * 27, sg * 50.4)); Zp = self.Z_PROM; pod("Wn_Posadzka", DW, 21.4, a, b, Zp + .002); pod("Beton_Spod", DW, 21.4, a, b, Zp - .25, False); pod("Wn_Sufit", DW, 21.4, a, b, 9.3, False); self.lampy(DW, 21.4, a, b, 9.3, 2.1, 3); sd("Wn_Szara", 21.4, a, b, Zp, 9.35); sy("Wn_Szara", DW, 21.4, sg * 27, Zp, 9.35)
 
     def tunele(self):
         """tunele narożne: wjazd techniczny z placu na murawę; beton, brama dwuskrzydłowa, drzwi, oprawy, koryta kablowe, odwodnienie"""

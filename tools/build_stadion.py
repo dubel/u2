@@ -166,6 +166,8 @@ def rows():
                             p, p1, w = np.array(side_pt(s, d0, f(d0, e))), np.array(side_pt(s, D[2], f(D[2], e))), np.array(side_pt(s, d0, f(d0, h_))); facing(m, [(*p, Z_PROM), (*p1, Z_PROM), (*p1, z), (*p, z)], (*(w - p), 0))
                         continue
                     facing(m, [(*B0, z), (*A0, z), (*A1, z), (*B1, z)], UP); facing(m, [(*A0, zp), (*B0, zp), (*B0, z), (*A0, z)], iv)
+                    if s == "W" and abs(f(d0, (a + b) / 2)) < W_HALF:                                             # środek zachodniej: spód stopnia od razu pod rzędem; gdzie indziej robi to skos() i stopnie_od_dolu()
+                        facing("Beton_Spod", [(*A0, z - .16), (*B0, z - .16), (*B1, z - .16), (*A1, z - .16)], (0, 0, -1)); facing("Beton_Spod", [(*A0, zp - .16), (*B0, zp - .16), (*B0, z - .16), (*A0, z - .16)], (-iv[0], -iv[1], 0))
                     nad = r == VOM_R[1] + 1 and s in LEN and min(abs(f(d0, .5) - c_) for c_ in VOM[s]) < .5       # nad wejściem: bez stopnia, inaczej wystaje przed nadproże
                     if t == "aisle" and r > 0 and not nad:         # stopień pośredni w przejściu, żółta krawędź
                         g = d0 - TREAD * .45; A, B = side_pt(s, g, f(g, a)), side_pt(s, g, f(g, b)); h = (z + zp) / 2
@@ -261,6 +263,7 @@ for s in ORDER:
     for a, b in fr:
         e, h = (-TREAD, zr(-1)) if s == "W" and max(abs(a), abs(b)) > 16 else (0, zr(0))      # zachodnia poza premium ma o jeden rząd więcej na dole
         strip("Beton", s, e, 0, e, .55, a, b, flip=True); strip("Ciemny", s, e + .25, .55, e + .25, h - .4, a, b, flip=True); strip("Beton", s, e, h - .4, e, h + .01, a, b, flip=True)
+        if s == "W": strip("Beton_Spod", s, e + .27, 0, e + .27, h - .1, a, b)                # tył ściany frontowej, widoczny spod trybuny
         rail(s, e + .05, h, a, b, 1.0)
         for u in ((a, b) if e else ()): q = [(*side_pt(s, e, u), 0), (*side_pt(s, .3, u), 0), (*side_pt(s, .3, u), h), (*side_pt(s, e, u), h)]; K.poly("Beton", q); K.poly("Beton", q[::-1])
     W = s == "W"
@@ -358,10 +361,12 @@ for s in ORDER:
 K.phase = "W"; X = lambda d: -FX - d
 def wbox(m, d0, d1, y0, y1, z0, z1, **k): K.box(m, X(d1), X(d0), y0, y1, z0, z1, **k)
 DT, ZT = PREM_R * TREAD, zr(PREM_R)                                                   # krawędź i poziom tarasu
-wbox("Beton", DT, 15.6, -16.0, 16.0, ZT - .5, ZT); wbox("Panel_Jasny", DT - .05, DT + .1, -16.0, 16.0, ZT, ZT + .95)
+wbox("Beton", DT, 15.6, -16.0, 16.0, ZT - .5, ZT, bottom=True); wbox("Panel_Jasny", DT - .05, DT + .1, -16.0, 16.0, ZT, ZT + .95)
 Z3 = wnetrza.Z3; Dg, Sg = GAL_R * TREAD + .02, .75; Zg = Z3 - 3 * .34                    # galeria lóż: 4 rzędy po 5 miejsc przed każdą lożą, za nimi przejście w poziomie lóż
-wbox("Beton", Dg, 20.6, -W_HALF, W_HALF, Zg - .5, Zg); wbox("Beton", 15.0, Dg, -16, 16, Zg - .26, Zg)
+wbox("Beton", Dg, 20.6, -W_HALF, W_HALF, Zg - .5, Zg, bottom=True); wbox("Beton", 15.0, Dg, -16, 16, Zg - .26, Zg, bottom=True)
 for r in range(4): d = Dg + Sg * r; wbox("Beton", d, d + Sg if r < 3 else 20.6, -W_HALF, W_HALF, Zg + .34 * r - .34, Zg + .34 * r)
+strip("Beton_Spod", "W", DT, zs(PREM_R - 1), DT, ZT - .5, -16, 16)                       # styk spodu ostatniego rzędu z płytą tarasu i galerii
+for a, b in ((-W_HALF, -16), (16, W_HALF)): strip("Beton_Spod", "W", GAL_R * TREAD, zs(GAL_R - 1), GAL_R * TREAD, Zg - .5, a, b)
 def galeria(d, y, z, sek, r, nr): seats.append((X(d), y, z, math.pi / 2, 0, 8, 0, 0, sek, r, nr))
 for k in range(1, 19):                               # numeracja od północy; środkowa, podwójna to loża prezydencka
     c = (10.5 - k) * 4.2 if k < 10 else (8.5 - k) * 4.2; L = miejsca.PLAN[f"Loża {k}"]; w0 = (L[1][0][0] + L[1][-1][0] + L[1][-1][1] - 1) / 2
@@ -702,7 +707,7 @@ for c, w in ((21.8, 5.6), (-21.8, 5.6), (6.8, 1.6), (-6.8, 1.6)):               
 
 # ---------------------------------------------------------------- maszty flagowe, latarnie na placu
 K.phase = "N"
-for i in range(5): x = -9.6 + i * 4.8; K.tube("Stal", [(x, -121, 0), (x, -121, 12)], [.09, .05], 8); K.quad("Flaga", (x + .08, -121, 9.2), (x + 1.7, -121, 9.2), (x + 1.7, -121, 11.8), (x + .08, -121, 11.8), .5, uv="unit")
+for i in range(5): x = -9.6 + i * 4.8; K.tube("Stal", [(x, -121, 0), (x, -121, 12)], [.09, .05], 8); K.quad("Flaga_Herb" if i % 2 else "Flaga", (x + .08, -121, 9.2), (x + 1.7, -121, 9.2), (x + 1.7, -121, 11.8), (x + .08, -121, 11.8), .11, uv="unit")      # gęsta siatka: falowanie w shaderze (FALA w src/stadion.ts)
 LAMP = [(-30, -112), (0, -112), (30, -112), (62, -104), (-68, -106), (-83.4, -70), (-83.2, -15), (-83.2, 17), (92, -70), (94, -25), (94, 20), (92, 62), (70, 104), (-59.4, 112), (-30, -140), (10, -140), (48, -135)]
 for x, y in LAMP:
     K.tube("Stal_Ciemna", [(x, y, 0), (x, y, 8.2)], [.1, .06], 6)

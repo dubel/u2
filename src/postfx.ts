@@ -169,6 +169,7 @@ export class PostFX {
 
   setBeams(beams: Beam[]) {
     this.beams = beams.slice(0, MAX_BEAMS);
+    this.scene.resolveDepthBuffer = this.beams.length > 0;   // głębię czyta tylko mgiełka nocna
   }
 
   /** Rozmiar bufora rysowania (piksele urządzenia). */

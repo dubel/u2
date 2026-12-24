@@ -56,7 +56,7 @@ export class Swiatlo {
           k += (1.0 - gwiazdy) * przy * smoothstep(.99985, .99993, dot(v, sun)) * 8.0;
           gl_FragColor = vec4(k * moc, 1.0);
         }` }));
-    this.niebo.frustumCulled = false; this.niebo.renderOrder = -10; scene.add(this.niebo);
+    this.niebo.frustumCulled = false; this.niebo.renderOrder = 10; scene.add(this.niebo);   // po nieprzezroczystych (głębia 1): chmury liczone tylko tam, gdzie widać niebo
     const s = this.slonce; s.castShadow = true; s.shadow.mapSize.set(4096, 4096); s.shadow.bias = -0.0004; s.shadow.normalBias = 0.12; s.shadow.autoUpdate = false;
     Object.assign(s.shadow.camera, { left: -135, right: 135, top: 135, bottom: -135, near: 10, far: 620 }); scene.add(s, s.target);
     for (const [x, z] of [[43, -34], [43, 34], [-38.5, -34], [-38.5, 34]]) {
@@ -73,6 +73,8 @@ export class Swiatlo {
     q.chmury.value = u.chmury; q.gwiazdy.value = u.gwiazdy; q.moc.value = u.niebo;
     this.slonce.color.setHex(u.barwa); this.slonce.intensity = u.moc; this.slonce.position.copy(u.slonce).multiplyScalar(300); this.slonce.castShadow = !noc;
     this.reflektory.forEach((l) => { l.visible = noc; l.intensity = noc ? 5600 : 0; });
+    // mapy cieni nieużywanej pory (ok. 128 MB) zwolnione; odswiezCienie() na końcu tworzy potrzebne od nowa
+    for (const l of noc ? [this.slonce] : this.reflektory) { l.shadow.map?.dispose(); l.shadow.map = null; }
     this.odbicie.intensity = noc ? 1.15 : p === 'dzien' ? 1.7 : 1.3; this.odbicie.groundColor.setHex(noc ? 0x7d8a68 : 0xb5ab96);   // odbite od płyty, zeszklone przez membranę
     const f = this.scene.fog as THREE.FogExp2; f.color.setHex(u.mgla); f.density = u.gestosc;
     if (!this.env[p]) { q.dol.value = 1; const s = new THREE.Scene(); s.add(new THREE.Mesh(this.niebo.geometry, this.niebo.material)); this.env[p] = this.pmrem.fromScene(s, 0.02, 1, 5000).texture; q.dol.value = 0; }

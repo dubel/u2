@@ -1,10 +1,34 @@
 """Siatki zbierane po kluczu (faza, materiał); AO/przesłonięcie nieba na wierzchołek liczone promieniami (BVH Blendera)."""
-import math, os
+import math, os, re
 from collections import defaultdict
 import numpy as np
 
 SMOOTH = {"Palak", "Stal", "Membrana", "Lej"}
 NO_AO = {"Membrana", "Szklo_Dach", "Szklo_Okno"}            # przepuszczają światło; nie zasłaniają nieba w pełni
+
+# herb ŁKS: te same ścieżki co HERB w src/napisy.ts, pole 1000 x 1000 (y w dół); zmieniaj razem
+HERB = ["M461 86H543V187H461Z",
+        "M322 196H660C658 232 648 256 628 276H345C318 276 306 284 306 302C306 316 309 328 315 340V436L271 404C240 370 226 340 226 302C226 240 268 198 322 196Z",
+        "M669 196H751C748 280 716 336 657 372C748 402 806 520 811 611H728C716 500 652 436 543 421V611H461V285H543V326C626 310 664 268 669 196Z",
+        "M323 339H405V564L323 504Z",
+        "M412 413L451 441V540L412 511Z",
+        "M244 457L448 608V707L244 557Z",
+        "M323 628L405 688V717H323Z",
+        "M551 517L640 582C672 616 685 648 685 690C685 750 640 802 592 808H183L215 726H581C598 716 605 704 605 688V672C605 658 600 648 586 639L551 614Z",
+        "M323 817H403V834H691V916H323Z"]
+def _obrys(d, n=10):
+    """ścieżka SVG (M L H V C Z, współrzędne bezwzględne) jako łamana; krzywe po n odcinków"""
+    o = []
+    for c, a in re.findall(r"([MLHVC])([^MLHVCZ]*)", d):
+        a = [float(x) for x in re.findall(r"-?[\d.]+", a)]
+        if c == "H": o += [(x, o[-1][1]) for x in a]
+        elif c == "V": o += [(o[-1][0], y) for y in a]
+        elif c in "ML": o += list(zip(a[::2], a[1::2]))
+        else:
+            for i in range(0, len(a), 6):
+                p = [o[-1], *zip(a[i:i + 6:2], a[i + 1:i + 6:2])]
+                for k in range(1, n + 1): t = k / n; w = ((1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3); o.append(tuple(sum(w[j] * p[j][q] for j in range(4)) for q in (0, 1)))
+    return o[:-1] if math.dist(o[0], o[-1]) < 1e-6 else o
 
 class Kit:
     def __init__(self):
@@ -16,6 +40,7 @@ class Kit:
     def quad(self, m, a, b, c, d, size=4.0, uv=False):
         """czworokąt podzielony na pola <= size (AO na wierzchołek); a->b->c->d przeciwnie do wskazówek od strony widza"""
         a, b, c, d = (np.array(p, float) for p in (a, b, c, d))
+        if m in ("Herb", "Herb_Maly", "Wn_Herb"): return self.herb(m, a, b, d)
         lu = max(np.linalg.norm(b - a), np.linalg.norm(c - d)); lv = max(np.linalg.norm(d - a), np.linalg.norm(c - b))
         if lu < 1e-4 or lv < 1e-4: return
         nu, nv = max(1, math.ceil(lu / size)), max(1, math.ceil(lv / size))
@@ -24,6 +49,16 @@ class Kit:
             for j in range(nv):
                 q = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
                 self.poly(m, [P(*x) for x in q], [(x[0] / nu * (lu if uv != "unit" else 1), x[1] / nv * (lv if uv != "unit" else 1)) for x in q] if uv else None)
+    def herb(self, m, a, b, d):
+        """herb jako siatka, bez tekstury: na iPhonie znak z przezroczystego płótna 2D znikał. a: lewy dolny róg, b: prawy dolny, d: lewy górny (od widza)"""
+        from mathutils.geometry import tessellate_polygon
+        from mathutils import Vector
+        w = 900 / 1024                                           # margines jak na dawnej teksturze
+        for s in HERB:
+            o = _obrys(s); P = [tuple(a + (b - a) * (.5 + (x / 1000 - .5) * w) + (d - a) * (.5 - (y / 1000 - .5) * w)) for x, y in o]
+            for t in tessellate_polygon([[Vector((x, -y, 0)) for x, y in o]]):
+                (x0, y0), (x1, y1), (x2, y2) = (o[i] for i in t); s2 = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
+                if abs(s2) > 1e-6: self.poly(m, [P[i] for i in (t if s2 < 0 else t[::-1])])
     def prism(self, m, foot, z0, z1, top=True, bottom=False, size=4.0, sides=None):
         """bryła na obrysie (przeciwnie do wskazówek); z0/z1 liczby albo listy wysokości na wierzchołek"""
         n = len(foot); z0 = z0 if hasattr(z0, "__len__") else [z0] * n; z1 = z1 if hasattr(z1, "__len__") else [z1] * n
@@ -85,7 +120,7 @@ def occlusion(kit):
     for k in kit.v:
         m = k.split("_", 1)[1]; V, F = (vv, vf) if m in NO_AO else (sv, sf)
         if m.startswith(("Kolizja", "Tr_Siatka", "Tr_Plot", "Tr_Pleksi", "Pl_Prety")): continue
-        if m in ("Siatka", "Siatka_Drobna", "Kolizja", "Kolizja_Hale", "At_Stal", "Oznak_Biale", "Oznak_Niebieskie", "Ogrodzenie", "Tablice", "Herb", "Herb_Tlo", "Napis_Stadion"): continue
+        if m in ("Siatka", "Siatka_Drobna", "Kolizja", "Kolizja_Hale", "At_Stal", "Oznak_Biale", "Oznak_Niebieskie", "Ogrodzenie", "Tablice", "Herb", "Herb_Maly", "Herb_Tlo", "Napis_Stadion"): continue
         b = len(V); V.extend(kit.v[k]); F.extend(tuple(i + b for i in f) for f in kit.f[k])
     solid, veil = BVHTree.FromPolygons(sv, sf), BVHTree.FromPolygons(vv, vf)
     P, N, back = [], [], []; seen = {}

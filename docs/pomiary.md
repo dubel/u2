@@ -92,6 +92,7 @@ Punkt odniesienia 51.758950825 N, 19.426292 E; oś boiska obrócona o 130,88° o
 | Bramki na boisku treningowym | na każdym końcu stała i przenośna obok | ortofotomapa | dobra (przenośne bywają przestawiane) |
 | Ławki rezerwowych, siedziska za wschodnim ogrodzeniem | dwie wiaty po 7 m; dwa rzędy w czterech odcinkach | ortofotomapa, zdjęcia | położenie dobra, budowa szacunek |
 | Maszty boiska treningowego | cztery, 16 m, po osiem naświetlaczy | położenie: ortofotomapa; wysokość: zdjęcie | położenie dobra, wysokość i liczba opraw szacunek; **świecenie nocą przyjęte** |
+| Flagi na placu południowym | pięć masztów, płat 1,62 x 2,6 m; na przemian biało-czerwono-biała i biała z czerwoną przeplatanką | opis użytkownika, brak zdjęcia | kolejność, wielkość znaku i wymiary **przyjęte** |
 | Furtki boiska treningowego | południowa (dojście z kostki), wschodnia, północno-zachodnia | ortofotomapa, zdjęcia | istnienie średnia, **miejsce co do metra i otwarta południowa przyjęte** |
 | Małe bramki, manekiny i piłki na boisku treningowym | rodzaj ze zdjęć | | **rozstawienie zmyślone** |
 
