@@ -8,6 +8,7 @@ Punkt odniesienia 51.758950825 N, 19.426292 E; oś boiska obrócona o 130,88° o
 | Boisko | 105 × 68 m | dane publiczne, OSM, ortofotomapa | wysoka |
 | Obrys dachu | wschód 78,4, zachód 81,5, północ i południe 99 m od środka | ortofotomapa 0,1 m, poprawka na pochylenie zdjęcia | wysoka (ok. 0,5 m) |
 | Dźwigary | 46 sztuk, moduł 12,6 m, z tego 17 z etapu 2015 | ortofotomapa; liczba 17 podana w publikacjach | wysoka |
+| Szklany okap | 2015: 9,5 m na prostej, 9–10 m w łukach; 2022: 6,5 m na wschodzie, 6,9 m na północy i południu; w obu zachodnich narożnikach uskok ok. 2,9 m na granicy etapów | ortofotomapa 0,1 m (przesunięcie od wysokości dachu odjęte), uskok widoczny też na zdjęciu z lotu z 2022 r. | wysoka (ok. 0,3 m) |
 | Leje membrany | 8,9 m od krawędzi, na zachodzie 11,2 m; w środku pola, tuż nad wierzchem wieńca | ortofotomapa, potwierdzone na zdjęciach obiema kamerami | wysoka |
 | Pasy między membranami | blacha trapezowa, fałdy w poprzek pasa; z góry prawie biała, od spodu szara i ciemniejsza od membrany | zdjęcia z drona z 2016 r. i z 2022 r., spód ze zdjęć z trybun | materiał i barwa wysoka, rozstaw fałd szacunek |
 | Głębokość lejów | 3,2 m, dół obręczy ok. 18,9 m; wachlarz prętów do węzła na wieńcu | zdjęcia od południa i wschodu | średnia (ok. 0,5 m) |

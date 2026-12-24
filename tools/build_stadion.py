@@ -486,11 +486,14 @@ def inner_ring(xe, xw, yn):
     return [(xe, 12.6 * k) for k in range(-4, 5)] + e + [(12.6 * (k + .5), yn) for k in range(2, -4, -1)] + w[::-1] + [(xw, 12.6 * k) for k in range(4, -5, -1)] + [(x, -y) for x, y in w] + [(12.6 * (k + .5), -yn) for k in range(-3, 3)] + [(x, -y) for x, y in e[::-1]]
 mem, tip = inner_ring(50.5, -49.0, 70.6), inner_ring(44.0, -39.5, 63.7); NT = len(outer); assert NT == 46 == len(mem) == len(tip)
 is_w = lambda i: 19 <= i % NT <= 35               # 17 dźwigarów etapu 2015
+# okap z 2015 r. ma pełną długość także w łukach i kończy się uskokiem na granicy etapów; nowy jest o ok. 2,9 m krótszy (ortofotomapa)
+tip_w = list(tip)
+for k, (x, y) in enumerate([(-33.3, 60.3), (-36.0, 59.3), (-37.9, 57.7), (-39.1, 54.7)]): tip_w[19 + k], tip_w[35 - k] = (x, y), (x, -y)
 ZO = 21.5
 def ztop(s): return ZO + 3.7 * s ** .85
 Frames = []
 for i in range(NT):
-    o, m_, t = (np.array(a[i]) for a in (outer, mem, tip)); ax = m_ - o; L = np.linalg.norm(ax); ax /= L; nrm = np.array([-ax[1], ax[0]]); Frames.append((o, ax, nrm, L, t))
+    o, m_, t = (np.array(a[i]) for a in (outer, mem, tip_w)); ax = m_ - o; L = np.linalg.norm(ax); ax /= L; nrm = np.array([-ax[1], ax[0]]); Frames.append((o, ax, nrm, L, t))
 HB = 1.65                                                                           # półszerokość pasa blachy
 def sw(p): return 8.9 + (2.3 * min(1, max(0, -p[0] - 40) / 30))                      # odległość leja od krawędzi: zachodni okap wystaje dalej
 def band(i, dist): return HB * min(1, dist / sw(Frames[i % NT][0]))
@@ -575,7 +578,7 @@ for i in range(NT):
     for k_, s_ in ((i, 1), (j, -1)):
         q = min((bp(k_, sw(Frames[k_][0]), t_) for t_ in (-1, 1)), key=lambda p: np.linalg.norm(p[:2] - g)); K.tube("Stal", [(q[0], q[1], q[2] - .1), (*g, zg + .1)], .11, 7)
     # okap: szkło na żebrach
-    a0, a1, b0, b1 = (np.array(x) for x in (mem[i], mem[j], tip[i], tip[j])); zi, ze = ztop(1) + .12, ztop(1) + .55; ln = np.linalg.norm(b1 - b0); nf = max(3, round(np.linalg.norm(a1 - a0) / 1.25))
+    kr = tip_w if K.phase == "W" else tip; a0, a1, b0, b1 = (np.array(x) for x in (mem[i], mem[j], kr[i], kr[j])); zi, ze = ztop(1) + .12, ztop(1) + .55; ln = np.linalg.norm(b1 - b0); nf = max(3, round(np.linalg.norm(a1 - a0) / 1.25))
     K.poly("Szklo_Dach", [(*a0, zi), (*a1, zi), (*b1, ze), (*b0, ze)], [(0, 0), (nf, 0), (nf, 1), (0, 1)])
     for q in range(nf): t = q / nf; K.tube("Stal", [(*(a0 + (a1 - a0) * t), zi - .05), (*(b0 + (b1 - b0) * t), ze - .05)], .045, 4)
     for t in (.33, .66, 1.0): K.tube("Stal", [(*(a0 + (b0 - a0) * t), zi + (ze - zi) * t - .1), (*(a1 + (b1 - a1) * t), zi + (ze - zi) * t - .1)], .07 if t < 1 else .13, 6)
@@ -585,6 +588,11 @@ for i in range(NT):
             q2 = q + (a1 - a0) if h > .9 else a1 + (b1 - a1) * .5; K.tube("Stal", [(*q, zi + h + .1), (*q2, zi + h + .1)], .06, 5)
             for w in range(5): t = w / 4; p = q + (q2 - q) * t; K.tube("Stal", [(*p, zi + .1), (*p, zi + h + .1)], .035, 4)
             for w in range(4): p, p2 = q + (q2 - q) * (w / 4), q + (q2 - q) * ((w + 1) / 4); K.tube("Stal", [(*p, zi + .1), (*p2, zi + h + .1)], .03, 4)
+K.phase = "W"
+for i, sg in ((19, -1), (35, 1)):                  # krawędź uskoku: szkło domknięte do skrajnego pasa ostatniego dźwigara z 2015 r.
+    o, ax, nrm, L, t = Frames[i]; TL = np.linalg.norm(t - o); sg *= np.sign(np.dot(nrm, np.array(mem[i - 1]) - np.array(mem[i + 1]))) * -1; z_ = lambda d: ztop(1) + .12 + .43 * (d - L) / (TL - L)
+    kr = lambda d, w: (*(o + ax * d + nrm * sg * w * HB * (1 - .55 * (d - L) / (TL - L))), z_(d)); q = [kr(L, 0), kr(L, 1), kr(TL, 1), kr(TL, 0)]
+    K.poly("Szklo_Dach", q, [(0, 0), (1, 0), (1, 1), (0, 1)]); K.tube("Stal", [(x, y, z - .1) for x, y, z in (q[2], q[3])], .13, 6)
 # jupitery (zdjęcia z 2022 r.): rama z trzema listwami LED na jarzmie, każda oprawa celuje gdzie indziej
 LED = []; jr = random.Random(2022)
 def bryla(m, c, r, u, f, hr, hu, hf, przod=None):
