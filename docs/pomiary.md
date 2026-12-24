@@ -33,6 +33,14 @@ Punkt odniesienia 51.758950825 N, 19.426292 E; oś boiska obrócona o 130,88° o
 | Napis ŁÓDŹ na szkle zachodnim | od 1,5 m do 22,8 m od północnej krawędzi pola szkła, grubość liter ok. 0,7 m, paski folii co 6 cm | zdjęcie z Commons wyprostowane do płaszczyzny elewacji (cztery narożniki pola szkła) | kształt i położenie dobre (±0,2 m), podziałka pasków szacunek |
 | Wejście MEDIA | drzwi y −47,5…−45,27, wys. 2,5 m, ściana z paneli od y −42,95 do narożnika, nad drzwiami oprawa, obok tabliczka | to samo zdjęcie | położenie dobre; wysokości średnie (poziom gruntu na zdjęciu wypada 0,5 m wyżej, przeliczone od progu) |
 | Tablice pamiątkowe | 0,93 × 0,70 m z ramką; „1988” na północ od drzwi MEDIA (y −43,62…−44,55, spód 2,30 m), „2015” na południe (y −47,90…−48,83, spód 2,37 m) | to samo zdjęcie; treść i układ z dwóch zdjęć tablic na Commons | treść wysoka, położenie dobre, wymiary średnie; krój pisma zastępczy, znak w wieńcu uproszczony |
+| Kasy przy al. Unii | obrys OSM 866245770, lico 12,9 m, ściana 3,35 m, czerwony okap 0,62 m z wysięgiem 0,75 m; 9 okienek 0,96 × 1,24 m co 1,3 m | Street View 07.2026 i 02.2023 (tylko oglądane) | położenie i układ wysokie, wysokości ±0,2 m |
+| Otoczenie kas | ogrodzenie z prętów, stojaki, kontener depozytu, budka przy szlabanie | Street View i ortofotomapa | położenie dobre, wymiary szacunek; przebieg ogrodzenia na północ od y −136 średni |
+| Atlas Arena, plan | środek (−193,5; −95), dach R 73 m, ściana 63,5 m, taras 74,6 m, fosa do 84 m; schody co 22,5° od 5° | ortofotomapa z poprawką na pochylenie, zdjęcia z Commons | dobra (±1 m); promień ściany średni |
+| Atlas Arena, wysokości | taras 1,7 m, okap 11,6–14,4 m, szczyt 33,3 m, dno fosy −3,2 m | dwa zdjęcia z Commons (jedno ze znaną ogniskową) | średnia (±1 m); dno fosy szacunek |
+| Atlas Arena, dach | grzbiet 22 m w kierunku 28°, cztery połacie, obróbki co 20,5 m po skosie | ortofotomapa, zdjęcie z drona | układ dobry; rozmieszczenie klap dymowych uproszczone |
+| Atlas Arena, numery wejść | 26 numerów, 14 od zachodu | zdjęcie z 2010 r. | kolejność dobra, liczba i rozstaw **przyjęte** |
+| Sport Arena im. Żylińskiego | obrys OSM; attyka 19,0 m, spód czerwonego pasa 13,8 m, wyższa część 21,8 m; filar południowy 16 m; szkło 2,33 × 1,17 m | zdjęcie z Commons (ogniskowa 36 mm), panorama z drona 04.2022, ortofotomapa | dobra (±0,5 m), wyższa część średnia |
+| Sport Arena, elewacja zachodnia i północna | pas okien od zachodu, gładka północ | zachód częściowo na zdjęciu | długość pasa okien szacunek, północ **przyjęta** |
 | Biurowiec północny | obrys z ortofotomapy, 18 m wysokości | brak zdjęcia elewacji | **elewacja zmyślona** |
 | Sektory, bramy W2–W5, wejście VIP i Skybox | układ i przypisanie sektorów | oficjalny plan klubu | układ wysoka, położenie co do metra średnia |
 | Liczba kołowrotów, przebieg ogrodzenia między bramami | 8–9 w bramie | plan, zdjęcia | przybliżenie |

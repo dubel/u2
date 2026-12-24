@@ -16,7 +16,7 @@ def grade(im):                                     # ortofotomapa jest zamglona:
     a = np.asarray(im).astype("f4"); a = np.clip((a - 22) / 215, 0, 1) ** 1.18; g = a.mean(2, keepdims=True); return Image.fromarray(((g + (a - g) * 1.12).clip(0, 1) * 255).astype("u1"))
 grade(deshadow(wide, H)).save(A + "grunt_daleko.webp", quality=80); grade(deshadow(wide, H)).resize((1024, 1024), Image.LANCZOS).save(A + "grunt_daleko_maly.webp", quality=66); grade(deshadow(hr, 120)).resize((2048, 2048), Image.LANCZOS).save(A + "grunt_blisko.webp", quality=84)
 W = json.load(open(R + "/data/osm/budynki.json"))["ways"]; Z = json.load(open(R + "/data/zielen.json"))["elements"]; D = json.load(open(R + "/data/osm/drogi.json"))["ways"]
-import strefa
+import strefa, hale
 LV = {"apartments": 15, "residential": 12, "retail": 5, "commercial": 9, "garage": 2.8, "garages": 2.8, "shed": 2.6, "house": 7, "industrial": 7, "train_station": 9, "school": 10, "roof": 4.5}
 blds = []; spec = {}
 for w in W:
@@ -27,6 +27,7 @@ for w in W:
     if abs(cx) < 85 and abs(cy) < 108: continue
     if w["id"] == 173343604: spec["atlas"] = [round(float(cx), 1), round(float(cy), 1), round(float(max(math.dist(p, (cx, cy)) for p in g)), 1)]; continue
     if w["id"] == 456383096: spec["hala"] = g; continue
+    if w["id"] == 866245770: continue                              # kasy przy al. Unii: geometria w tools/hale.py
     f = lambda k: float(str(t[k]).replace("m", "").replace(",", ".").split(";")[0]) if k in t else None
     h = f("height") or (f("building:levels") * 2.95 + 1.2 if f("building:levels") else LV.get(t.get("building"), 8 if abs(ar) > 150 else 3.2)); blds.append({"p": g, "h": round(h, 1)})
 # maska zakazu dla drzew
@@ -38,7 +39,7 @@ for e in Z:
 for b in blds: d.polygon([px(p) for p in b["p"]], fill=0, outline=0)
 for w in D: d.line([px(p) for p in S([{"lat": a, "lon": b} for a, b in w["geometry"]])], fill=0, width=9)
 x, y, r = spec["atlas"]; d.ellipse([*px((x - r - 14, y + r + 14)), *px((x + r + 14, y - r - 14))], fill=0); d.polygon([px(p) for p in spec["hala"]], fill=0)
-strefa.maska(A + "nawierzchnie.webp", spec["atlas"]); d.polygon([px(p) for p in strefa.PLAC], fill=0, outline=0); d.ellipse([*px((46, 129)), *px((58, 117))], fill=0); d.polygon([px(p) for p in S(next(e for e in geo.OSM if e["id"] == 456381386)["geometry"])], fill=0, outline=0)
+strefa.maska(A + "nawierzchnie.webp", (*hale.AT, hale.R_FOSA)); d.polygon([px(p) for p in strefa.PLAC], fill=0, outline=0); d.ellipse([*px((46, 129)), *px((58, 117))], fill=0); d.polygon([px(p) for p in S(next(e for e in geo.OSM if e["id"] == 456381386)["geometry"])], fill=0, outline=0)
 mk = np.asarray(M.filter(ImageFilter.MinFilter(5))); lum = np.asarray(wide.resize((N, N)).convert("L").filter(ImageFilter.GaussianBlur(2)))
 trees = []
 def add(x, y, s): trees.append([round(float(x), 1), round(float(y), 1), round(s, 2), rnd.randrange(4)])
@@ -58,5 +59,5 @@ for e in Z:
         if abs(x) < H and abs(y) < H and not zakaz(x, y): add(x, y, rnd.uniform(.5, .85))
 for x, y, q in ((97, 60, .8), (98.5, 47, .95), (94, 33, .72), (97.5, 21, .9), (95, 11, .66), (99, 3, .85), (94, -9, .7), (97.5, -19, .95), (92, -31, .62), (91, 72, .6), (93, -47, .5), (-114, -38, .5), (-107, -62, .55), (-108, -70, .45)): add(x, y, q)      # pas przy al. Unii i trawniki, korony z ortofotomapy
 for y in np.arange(-150, -96, 11): add(strefa.unii_x(y) + 9, y, rnd.uniform(.55, .8))
-json.dump({"budynki": blds, "atlas": spec["atlas"], "hala": spec["hala"], "drzewa": trees, "drogi": [{"p": S([{"lat": a, "lon": b} for a, b in w["geometry"]]), "k": w["tags"].get("highway")} for w in D if "Unii" not in w["tags"].get("name", "")], "auta": strefa.auta()}, open(A + "otoczenie.json", "w"), separators=(",", ":"))
+json.dump({"budynki": blds, "drzewa": trees, "drogi": [{"p": S([{"lat": a, "lon": b} for a, b in w["geometry"]]), "k": w["tags"].get("highway")} for w in D if "Unii" not in w["tags"].get("name", "")], "auta": strefa.auta()}, open(A + "otoczenie.json", "w"), separators=(",", ":"))
 print("budynki", len(blds), "las", k, "drzewa", len(trees), "wielokąty", ok, spec)

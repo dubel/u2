@@ -93,6 +93,23 @@ export function tablica1988() {
   wielokat(g, [-60, -6, -28, 6, 6, 0, 36, 6, 50, 54, 18, 58, -8, 50, -30, 56], ZLOTO); wielokat(g, [-54, -2, -28, 10, 6, 4, 33, 9, 45, 51, 18, 54, -8, 46, -29, 51], '#eceae4'); wielokat(g, [-46, 14, -24, 24, 8, 18, 37, 23, 41, 37, 12, 40, -10, 32, -35, 39], '#c8696a');
   g.restore(); sruby(g, '#a8693f'); return tex(c);
 }
+/** szyld nad schodami Atlas Areny: niebieska belka, białe litery przestrzenne, romb z czerwonym grotem (odrysowane ze zdjęcia) */
+export function szyldAtlas() {
+  const [c, g] = plotno(1480, 248); g.fillStyle = '#17399a'; g.fillRect(0, 0, 1480, 248); g.textAlign = 'center'; g.textBaseline = 'middle';
+  const slowo = (t: string, x: number, y: number, h: number, szer: number) => { g.save(); g.translate(x, y); g.font = `italic 900 ${h}px "Arial Narrow","Liberation Sans Narrow",Impact,Arial,sans-serif`; g.scale(szer / g.measureText(t).width, 1); for (let d = 7; d >= 0; d--) { g.fillStyle = d ? '#8f98ad' : '#f7f8f8'; g.fillText(t, d, d * .7); } g.restore(); };
+  slowo('ATLAS', 298, 134, 262, 520); slowo('ARENA', 1182, 134, 262, 520);
+  const romb = (r: number, k: string) => wielokat(g, [740, 124 - r, 740 + r * 1.12, 124, 740, 124 + r, 740 - r * 1.12, 124], k); romb(122, '#f7f8f8'); romb(108, '#17399a'); wielokat(g, [740, 22, 806, 82, 740, 66, 674, 82], '#d8202c'); slowo('ATLAS', 740, 132, 84, 168); return tex(c);
+}
+/** numery wejść Atlas Areny, 26 pól obok siebie */
+export function numeryWejsc() {
+  const [c, g] = plotno(26 * 78, 94); g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (let i = 0; i < 26; i++) { g.fillStyle = '#e06a1e'; g.fillRect(i * 78, 0, 78, 94); g.fillStyle = '#16181b'; g.font = `800 14px ${FONT}`; g.fillText('WEJŚCIE', i * 78 + 39, 14, 70); g.font = `800 58px ${FONT}`; g.fillText(`${i + 1}`, i * 78 + 39, 58, 70); } return tex(c);
+}
+/** podświetlane tabliczki nad okienkami kas */
+export function szyldyKas() {
+  const [c, g] = plotno(512, 9 * 168); g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (let i = 0; i < 9; i++) { g.fillStyle = '#a9c9ac'; g.fillRect(0, i * 168, 512, 168); g.fillStyle = '#1b2a22'; g.font = `600 112px ${FONT}`; g.fillText(`KASA ${i + 1}`, 256, i * 168 + 90, 470); } return tex(c);
+}
 /** bandy LED: przewijany pas w barwach klubu (bez reklam) */
 export function bandy() {
   const [c, g] = plotno(2048, 64); const t = ['ŁKS ŁÓDŹ', 'STADION KRÓLA', 'RODOWICI ŁODZIANIE', 'OD 1908']; const w = 2048 / 4;

@@ -84,7 +84,7 @@ def occlusion(kit):
     sv, sf, vv, vf = [], [], [], []
     for k in kit.v:
         m = k.split("_", 1)[1]; V, F = (vv, vf) if m in NO_AO else (sv, sf)
-        if m in ("Siatka", "Siatka_Drobna", "Kolizja", "Oznak_Biale", "Oznak_Niebieskie", "Ogrodzenie", "Tablice", "Herb", "Herb_Tlo", "Napis_Stadion"): continue
+        if m in ("Siatka", "Siatka_Drobna", "Kolizja", "Kolizja_Hale", "Ks_Plot", "At_Stal", "Oznak_Biale", "Oznak_Niebieskie", "Ogrodzenie", "Tablice", "Herb", "Herb_Tlo", "Napis_Stadion"): continue
         b = len(V); V.extend(kit.v[k]); F.extend(tuple(i + b for i in f) for f in kit.f[k])
     solid, veil = BVHTree.FromPolygons(sv, sf), BVHTree.FromPolygons(vv, vf)
     P, N, back = [], [], []; seen = {}

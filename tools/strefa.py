@@ -59,7 +59,8 @@ def maska(plik, atlas):
     """R kostka, G asfalt, B trawa; krawędzie wygładzone nadpróbkowaniem"""
     from PIL import Image, ImageDraw
     N = 6144; s = N / (2 * HALF); px = lambda p: ((p[0] + HALF) * s, (HALF - p[1]) * s); K = [Image.new("L", (N, N), 0) for _ in range(3)]; D = [ImageDraw.Draw(k) for k in K]
-    D[0].polygon([px(p) for p in PLAC], fill=255); x, y, r = atlas; D[0].ellipse([*px((x - r - 15, y + r + 15)), *px((x + r + 15, y - r - 15))], fill=255)
+    D[0].polygon([px(p) for p in PLAC], fill=255); x, y, _ = atlas; kolo = lambda r: [*px((x - r, y + r)), *px((x + r, y - r))]
+    D[2].pieslice(kolo(120), 152, 212, fill=255); D[0].ellipse(kolo(99), fill=255); D[2].ellipse(kolo(99), fill=0)      # pas kostki wokół fosy Atlas Areny, dalej trawnik od zachodu (zdjęcie z drona)
     for i in (0,): D[0].polygon([px(p) for p in PAS], fill=0)
     def tasma(d, p, w, f=255):
         d.line([px(q) for q in p], fill=f, width=round(w * s), joint="curve")
