@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { bandaTreningowa, bandy, baner, herb, historia, napisStadion, numeryRzedow, numeryWejsc, szyld, szyldAtlas, szyldyKas, tablica1988, tablica2015, tablice, telebim } from './napisy';
+import { bandaTreningowa, bandy, baner, herb, historia, napisStadion, numeryRzedow, numeryWejsc, szyld, szyldAtlas, szyldyBram, szyldyKas, tablica1988, tablica2015, tablice, telebim } from './napisy';
 
 export interface Trasa { brama: string; p: [number, number, number][]; rzad?: number }
 export interface Opisy { lampy: [number, number][]; sektory: string[]; tablice: string[]; siatka: [number, number]; rzedy: string[]; siatkaRzedow: [number, number]; trasy: Record<string, Trasa> }
@@ -41,6 +41,7 @@ const MATY: Record<string, Opis> = {
   Ks_Panel: { color: 0x9b9b98, roughness: .6, metalness: 0, wzor: 'float s = dot(w.xz, normalize(vec2(-n.z, n.x))), f = max(fwidth(w.y), .003), l = 1.; const float H[5] = float[5](.52, .98, 1.62, 2.27, 2.78); for (int i = 0; i < 5; i++) l = min(l, abs(w.y - H[i])); float i = 0.; for (int k = 0; k < 5; k++) i += step(H[k], w.y); vec2 q = vec2(s / 1.85, i); alb *= .95 + .1 * hash(floor(q)); alb *= 1. - .6 * max(1. - smoothstep(.007, .007 + f, l), fuga(q.x, .006)) * clamp(.03 / f, .2, 1.); alb *= .96 + .08 * szum(vec2(s * 2., w.y * .6)); alb *= 1. - .18 * (1. - smoothstep(.1, .5, w.y));', po: 'e += alb * vec3(1., .72, .45) * uNoc * .10;' },
   Ks_Czerwien: { color: 0xc01a26, roughness: .42, wzor: 'float s = dot(w.xz, normalize(vec2(-n.z, n.x))); alb *= (.96 + .07 * hash(vec2(floor(s / 1.06), 1.))) * (1. - .4 * fuga(s / 1.06, .008) * step(abs(n.y), .5));' },
   Ks_Okno: { color: 0x11171a, ...SZKLO, wzor: 'alb = mix(alb, vec3(.10, .12, .115), .7 * szum(w.xz * 3. + w.y * 2.));', po: 'e += vec3(1., .92, .76) * uNoc * .10;' }, Ks_Rama: { color: 0x2b2e32, roughness: .45, metalness: .3 }, Ks_Cokol: { color: 0x26282a, roughness: .9 }, Ks_Spod: { color: 0xb5b3ae, roughness: .8, po: 'e += vec3(1., .92, .78) * uNoc * .30;' }, Ks_Dach: { color: 0x55575a, roughness: .95 }, Ks_Drzwi: { color: 0x54575a, roughness: .5 },
+  Pl_Slup: { color: 0xb6babb, roughness: .72, metalness: .15, wzor: 'alb *= .92 + .14 * szum(vec2((w.x + w.z) * 14., w.y * 9.));' }, Pl_Brama: { color: 0xb9bdbf, roughness: .75, metalness: .1, wzor: 'alb *= .9 + .16 * szum(vec2((w.x + w.z) * 22., w.y * 22.));' },      // matowe, piaskowane ogrodzenie (tools/plot.py)
   Ks_Ocynk: { color: 0xa3a9ac, roughness: .45, metalness: .3 }, Ks_Kartka: { color: 0xe9ebec, roughness: .7, wzor: 'alb *= 1. - .55 * step(.55, szum(vec2((w.x + w.z) * 60., w.y * 90.)));' }, Ks_Beton: { color: 0x9a968c, roughness: .95, wzor: 'alb *= .6 + .7 * szum((w.xz + w.y) * 60.);' }, Ks_Kontener: { color: 0x5d6164, roughness: .6, wzor: 'float s = dot(w.xz, normalize(vec2(-n.z, n.x))); alb *= .88 + .12 * smoothstep(.3, .6, abs(fract(s / .22) - .5) * 2.);' }, Ks_Biala: { color: 0xdfe2e2, roughness: .6 }, Ks_Granat: { color: 0x24507a, roughness: .5 },
   // ---- boisko treningowe (tools/trening.py): bandy z siatki reklamowej, zielone ogrodzenie, bramki, ławki, maszty ----
   Tr_Banda_Tyl: { color: 0xb4b6b7, roughness: .8, wzor: 'float s = dot(w.xz, normalize(vec2(-n.z, n.x))); alb *= .88 + .16 * szum(vec2(s * .7, w.y * .5)); alb *= 1. - .2 * smoothstep(1., .35, w.y) * szum(vec2(s * 3., w.y * 4.));' },
@@ -242,7 +243,21 @@ const LODZ = /* glsl */`
   float f = max(length(fwidth(p)) * .7, 1e-4), t = w.y / .06, ft = fwidth(t);                                       // paski folii co 6 cm; z daleka średnia krycia
   float pas = mix(1. - smoothstep(.30 - ft, .30 + ft + 1e-4, abs(fract(t) - .5)), .6, smoothstep(.25, .6, ft));
   alb = vec3(.90, .91, .90); diffuseColor.a *= (1. - smoothstep(-f, f, d)) * pas;`;
-const NIE_RZUCA = /Kolizja|Tr_|At_(?!Beton|Okap|Dach|Nieb)|Ha_(?!Czerwien|Dach|Tuja)|Ks_(?!Panel|Czerwien|Kontener|Biala|Plot)|Oznak|Krawez|Kratka|Trawa_Szt|Ogrodzenie|Tablice|Wn_|Szklo|Siatka|Pilkochwyt|Herb|Napis|Tablica_|Telebim|Banda|Murawa|Zolty|Flaga|Lampa/;
+const NIE_RZUCA = /Kolizja|Tr_|At_(?!Beton|Okap|Dach|Nieb)|Ha_(?!Czerwien|Dach|Tuja)|Ks_(?!Panel|Czerwien|Kontener|Biala)|Pl_Szyld|Oznak|Krawez|Kratka|Trawa_Szt|Ogrodzenie|Tablice|Wn_|Szklo|Siatka|Pilkochwyt|Herb|Napis|Tablica_|Telebim|Banda|Murawa|Zolty|Flaga|Lampa/;
+/** przęsła ogrodzenia (tools/plot.py): UV w metrach (glTF odwraca v), pręty co 12,5 cm i dwie poprzeczki; z daleka średnie krycie zamiast mory */
+function pretyPlotu() {
+  const m = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: { uSun: U.uSun, uSunColor: U.uSunColor, uNoc: U.uNoc },
+    vertexShader: 'varying vec2 q; varying vec3 w; void main(){ q = vec2(uv.x, 1. - uv.y); vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
+    fragmentShader: `varying vec2 q; varying vec3 w; uniform vec3 uSun, uSunColor; uniform float uNoc; void main(){
+      float u = q.x / .125, f = fwidth(u), t = fract(u) - .5, h = .13, pret = smoothstep(h + f * .5, h - f * .5, abs(t)); pret = mix(pret, h * 2., smoothstep(.45, 1.1, f));
+      float fv = fwidth(q.y), pp = max(smoothstep(.022 + fv, .022, abs(q.y - .1)), smoothstep(.022 + fv, .022, abs(q.y - 2.0))) * mix(1., .75, smoothstep(.02, .09, fv));
+      vec3 n = normalize(cross(dFdx(w), dFdy(w))); vec3 s = normalize(cross(vec3(0., 1., 0.), n)); float bok = clamp(t / h, -1., 1.) * smoothstep(1., .3, f) * (1. - pp); vec3 nn = normalize(n * sqrt(1. - bok * bok * .8) + s * bok * .9);
+      vec3 c = vec3(.46, .485, .50) * (vec3(.52, .56, .62) + uSunColor * .16 * max(dot(nn, uSun), 0.)) * mix(1., .22, uNoc) * (.75 + .25 * smoothstep(0., .5, w.y)); gl_FragColor = vec4(c, max(pret, pp)); }` });
+  // cień: rzadsze pasy o tym samym kryciu, bo pręt jest cieńszy od piksela mapy cieni; three.js przepisuje map i alphaTest do materiału głębi
+  const d = new Uint8Array(4 * 16).map((_, i) => i % 4 < 3 || i < 4 * 5 ? 255 : 0), x = new THREE.DataTexture(d, 16, 1); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(3, 1); x.needsUpdate = true;
+  return Object.assign(m, { map: x, alphaTest: .5 });
+}
 export async function wczytajStadion(opisy: Opisy, onProgress: (f: number) => void) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), tl = new THREE.TextureLoader();
   const t = async (u: string, srgb = true) => { const x = await tl.loadAsync(u); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 8; if (srgb) x.colorSpace = THREE.SRGBColorSpace; return x; };
@@ -266,7 +281,8 @@ export async function wczytajStadion(opisy: Opisy, onProgress: (f: number) => vo
     else if (nazwa === 'Tr_Siatka_Bramki') m = siatka(0.12, 0xf0f0f0, 0.05, false); else if (nazwa === 'Tr_Siatka_Mala') m = siatka(0.1, 0x1b4fb0, 0.06, false);
     else if (nazwa === 'Siatka') m = siatka(0.16, 0x7d8285, 0.045, true);
     else if (nazwa === 'Siatka_Drobna') m = siatka(0.06, 0x7d8387, 0.06, false);
-    else if (nazwa === 'Ks_Plot') m = siatka(0.125, 0xa9afb2, 0.17, false, true);
+    else if (nazwa === 'Pl_Prety') m = pretyPlotu();
+    else if (nazwa === 'Pl_Szyld') m = latka(new THREE.MeshStandardMaterial({ map: szyldyBram(), roughness: .5 }), { klucz: nazwa, budowa, po: 'e += alb * uNoc * .3;' });
     else if (nazwa === 'At_Szyld' || nazwa === 'At_Numery' || nazwa === 'Ks_Szyld') m = latka(new THREE.MeshStandardMaterial({ map: nazwa === 'At_Szyld' ? szyldAtlas() : nazwa === 'At_Numery' ? numeryWejsc() : szyldyKas(), roughness: .5 }), { klucz: nazwa, budowa, cien: nazwa !== 'Ks_Szyld', po: `e += alb * uNoc * ${nazwa === 'At_Szyld' ? '1.1' : '.35'};` });
     else if (nazwa === 'Ogrodzenie') m = siatka(0.115, 0x6d7276, 0.11, false, true);
     else if (nazwa === 'Tablice') m = wewn(tablice(opisy.tablice, opisy.siatka), .45); else if (nazwa === 'Wn_TV') m = wewn(telebim()); else if (nazwa === 'Wn_Szyld') m = wewn(szyld(), .95); else if (nazwa === 'Wn_Historia' || nazwa === 'Wn_Baner' || nazwa === 'Wn_Herb') m = wewn(nazwa === 'Wn_Herb' ? herb() : nazwa === 'Wn_Baner' ? baner() : historia());
@@ -280,7 +296,7 @@ export async function wczytajStadion(opisy: Opisy, onProgress: (f: number) => vo
     else if (nazwa === 'Banda' || nazwa === 'Telebim') {
       const x = nazwa === 'Banda' ? bandy() : telebim(); if (nazwa === 'Banda') { x.repeat.set(1 / 33, 1 / 0.95); pasy.push(x); }
       m = new THREE.MeshBasicMaterial({ map: x, color: new THREE.Color(0.75, 0.75, 0.75) });
-    } else { const { wzor, po, ...p } = MATY[nazwa] ?? { color: 0xff00ff }; if (!MATY[nazwa] && !nazwa.startsWith('Kolizja')) console.warn('brak materiału', nazwa); m = latka(new THREE.MeshStandardMaterial(p), { wzor, po, budowa, wnetrze: nazwa.startsWith('Wn_'), cien: /^(At_(?!Dach|Swietlik|Obrobka)|Tr_)/.test(nazwa), trening: /^Tr_/.test(nazwa), lampy: !/^(Wn_|At_|Ha_|Ks_|Tr_|Szklo|Fasada|Lampa|Reflektor|Flaga)/.test(nazwa), aoWierzch: /Membrana|Blacha|Flaga|^Reflektor$/.test(nazwa), klucz: nazwa }); }
+    } else { const { wzor, po, ...p } = MATY[nazwa] ?? { color: 0xff00ff }; if (!MATY[nazwa] && !nazwa.startsWith('Kolizja')) console.warn('brak materiału', nazwa); m = latka(new THREE.MeshStandardMaterial(p), { wzor, po, budowa, wnetrze: nazwa.startsWith('Wn_'), cien: /^(At_(?!Dach|Swietlik|Obrobka)|Tr_)/.test(nazwa), trening: /^Tr_/.test(nazwa), lampy: !/^(Wn_|At_|Ha_|Ks_|Tr_|Pl_|Szklo|Fasada|Lampa|Reflektor|Flaga)/.test(nazwa), aoWierzch: /Membrana|Blacha|Flaga|^Reflektor$/.test(nazwa), klucz: nazwa }); }
     m.name = nazwa; cache.set(k, m); return m;
   };
   gltf.scene.updateMatrixWorld(true); const siatki: THREE.Mesh[] = []; gltf.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) siatki.push(o as THREE.Mesh); });
@@ -292,9 +308,9 @@ export async function wczytajStadion(opisy: Opisy, onProgress: (f: number) => vo
     const c = o.geometry.attributes.color; if (c && (s.material as THREE.MeshStandardMaterial).isMeshStandardMaterial) (s.material as THREE.MeshStandardMaterial).vertexColors = true;
     // obłe płaszcze Atlas Areny z płaskich czworokątów: normalne z równania bryły, bez widocznych krawędzi
     if (/^At_(Dach|Okap|Zaluzja|Szklo)$/.test(nazwa)) { const p = o.geometry.attributes.position, nn = new Float32Array(p.count * 3), v = new THREE.Vector3(), k = nazwa === 'At_Dach'; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); v.set((v.x + 193.5) * (k ? .00725 : 1), k ? 1 : 0, (v.z - 95) * (k ? .00725 : 1)).normalize().toArray(nn, i * 3); } o.geometry.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); }
-    s.castShadow = !NIE_RZUCA.test(nazwa); s.receiveShadow = !/Wn_|Tr_|Ogrodzenie|Siatka|Pilkochwyt|Telebim|Banda/.test(nazwa); s.renderOrder = /Tr_Plot|Tr_Pleksi|Szklo_|Siatka|Ogrodzenie|Pilkochwyt|Napis|Tablice|Herb$/.test(nazwa) ? 2 : 0;
+    s.castShadow = !NIE_RZUCA.test(nazwa); s.receiveShadow = !/Wn_|Tr_|Ogrodzenie|Siatka|Pilkochwyt|Telebim|Banda/.test(nazwa); s.renderOrder = /Tr_Plot|Tr_Pleksi|Pl_Prety|Szklo_|Siatka|Ogrodzenie|Pilkochwyt|Napis|Tablice|Herb$/.test(nazwa) ? 2 : 0;
     if (nazwa === 'Herb') s.renderOrder = 3; (N && !stale ? etapN : etapW).add(s);
-    if (/^(Beton|Beton_.*|Posadzka|Panel|Panel_Jasny|Szklo|Fasada_Szklo|Elewacja|Sciana_Promenady|Szklo_Balustrada|Dach_Plaski|Ogrodzenie|Brama|Szklo_Okno|Mur|Zywoplot|Siatka_Drobna|Blacha_Perf|At_(Beton|Kostka|Zaluzja|Szklo)|Ha_(Czerwien|Szklo)|Ks_(Panel|Okno|Kontener|Biala|Plot)|Wn_(Beton|Biala|Szara|Ciemna|Czarny|Czerwona|Posadzka|Drewno|Skora|Stol))$/.test(nazwa)) kolizje.push(s);
+    if (/^(Beton|Beton_.*|Posadzka|Panel|Panel_Jasny|Szklo|Fasada_Szklo|Elewacja|Sciana_Promenady|Szklo_Balustrada|Dach_Plaski|Ogrodzenie|Brama|Szklo_Okno|Mur|Zywoplot|Siatka_Drobna|Blacha_Perf|At_(Beton|Kostka|Zaluzja|Szklo)|Ha_(Czerwien|Szklo)|Ks_(Panel|Okno|Kontener|Biala)|Pl_Prety|Wn_(Beton|Biala|Szara|Ciemna|Czarny|Czerwona|Posadzka|Drewno|Skora|Stol))$/.test(nazwa)) kolizje.push(s);
   }
   return { root, etapN, etapW, kolizje, tik(t: number, dt: number) { U.uCzas.value = t; for (const p of pasy) p.offset.x -= dt * 0.035; } };
 }

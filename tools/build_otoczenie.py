@@ -16,7 +16,7 @@ def grade(im):                                     # ortofotomapa jest zamglona:
     a = np.asarray(im).astype("f4"); a = np.clip((a - 22) / 215, 0, 1) ** 1.18; g = a.mean(2, keepdims=True); return Image.fromarray(((g + (a - g) * 1.12).clip(0, 1) * 255).astype("u1"))
 grade(deshadow(wide, H)).save(A + "grunt_daleko.webp", quality=80); grade(deshadow(wide, H)).resize((1024, 1024), Image.LANCZOS).save(A + "grunt_daleko_maly.webp", quality=66); grade(deshadow(hr, 120)).resize((2048, 2048), Image.LANCZOS).save(A + "grunt_blisko.webp", quality=84)
 W = json.load(open(R + "/data/osm/budynki.json"))["ways"]; Z = json.load(open(R + "/data/zielen.json"))["elements"]; D = json.load(open(R + "/data/osm/drogi.json"))["ways"]
-import strefa, hale, trening
+import strefa, hale, trening, plot
 LV = {"apartments": 15, "residential": 12, "retail": 5, "commercial": 9, "garage": 2.8, "garages": 2.8, "shed": 2.6, "house": 7, "industrial": 7, "train_station": 9, "school": 10, "roof": 4.5}
 blds = []; spec = {}
 for w in W:
@@ -41,6 +41,7 @@ for w in D: d.line([px(p) for p in S([{"lat": a, "lon": b} for a, b in w["geomet
 x, y, r = spec["atlas"]; d.ellipse([*px((x - r - 14, y + r + 14)), *px((x + r + 14, y - r - 14))], fill=0); d.polygon([px(p) for p in spec["hala"]], fill=0)
 strefa.maska(A + "nawierzchnie.webp", (*hale.AT, hale.R_FOSA)); d.polygon([px(p) for p in strefa.PLAC], fill=0, outline=0); d.ellipse([*px((46, 129)), *px((58, 117))], fill=0); d.polygon([px(p) for p in S(next(e for e in geo.OSM if e["id"] == 456381386)["geometry"])], fill=0, outline=0)
 for z in (trening.PLOT, trening.TRAWNIK, trening.DOJAZD): d.polygon([px(p) for p in z], fill=0, outline=0); d.line([px(p) for p in z + z[:1]], fill=0, width=3)
+for l in plot.LINIE: d.line([px(p) for p in l], fill=0, width=3)                                      # ogrodzenie terenu
 mk = np.asarray(M.filter(ImageFilter.MinFilter(5))); lum = np.asarray(wide.resize((N, N)).convert("L").filter(ImageFilter.GaussianBlur(2)))
 trees = []
 def add(x, y, s): trees.append([round(float(x), 1), round(float(y), 1), round(s, 2), rnd.randrange(4)])
@@ -53,6 +54,7 @@ k = len(trees)
 _z = Image.new("L", (N, N), 0); _d = ImageDraw.Draw(_z); _d.polygon([px(p) for p in strefa.PLAC], fill=255)
 for q in strefa.ZIELEN[:5]: _d.polygon([px(p) for p in q], fill=0)
 for p in strefa.UNII: _d.line([px(q) for q in p], fill=255, width=11)
+for l in plot.LINIE: _d.line([px(q) for q in l], fill=255, width=2)
 zakaz = lambda x, y: _z.getpixel((int(min(N - 1, x + H)), int(min(N - 1, max(0, H - y))))) > 0
 for e in Z:
     if e["type"] == "node":

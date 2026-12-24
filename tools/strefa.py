@@ -18,7 +18,9 @@ PAS = [(86.6, 84), (89, 92.5), (92, 93)] + [(unii_x(y) - 4.6, y) for y in range(
 def skos(x): return -114 - .323 * (x + 97)                          # linia zieleni między placem a parkingiem P1
 def grzadka(x0, x1, h): return [(x0, skos(x0) + h), (x1, skos(x1) + h), (x1 - .323 * h, skos(x1) - h), (x0 - .323 * h, skos(x0) - h)]
 ZYWOPLOT = [grzadka(-66, -43, 1.2), grzadka(-24, 0, 1.2)] + [grzadka(x + 4.1 * i, x + 4.1 * i + 1.6, 3) for x, n in ((-96, 7), (2, 9)) for i in range(n)]
-ZIELEN = [PAS, [(-131, -27), (-98, -39), (-112, -47), (-121, -48)], [(-117, -57), (-93, -48), (-102, -78), (-113, -79)], [(-17, 121.4), (-5, 121.4), (24, 113.4), (-13, 113.4), (-16, 117)], [(-162, 137.4), (-92, 137.4), (-92, 146), (-78, 156.5), (-88, 159.6), (-110, 166.6), (-162, 168)]] + ZYWOPLOT
+ZIELEN = [PAS, [(-131, -27), (-98, -39), (-112, -47), (-121, -48)], [(-117, -57), (-93, -48), (-102, -78), (-113, -79)], [(-17, 121.4), (-5, 121.4), (24, 113.4), (-13, 113.4), (-16, 117)], [(-162, 137.4), (-92, 137.4), (-92, 146), (-78, 156.5), (-88, 159.6), (-110, 166.6), (-162, 168)],
+    [(40.5, -156.5), (54.5, -160.5), (51.8, -170), (47.7, -169.8), (37.3, -167.2)],      # trawniki przy ogrodzeniu od al. Unii: przy kasach i wzdłuż stanowisk autobusów (schodki po 5,35 m)
+    [(48.4, -180), (46, -177), (41, -175), (36, -176.2), (33.4, -181)] + [q for i in range(6) for q in ((31.5 - 1.75 * i, -186.4 - 5.35 * i), (33.2 - 1.75 * i - 5.2, -184.2 - 5.35 * i))] + [(16, -248.5), (12.2, -250), (11.7, -253.5), (12.5, -257.5), (15.5, -259.7), (22.2, -262.2), (31.1, -234.7), (30.2, -234.4), (32.75, -225.1), (33.9, -225.4)]] + ZYWOPLOT
 
 _y = list(range(-150, 131, 8))
 TLO = [[(unii_x(y) + 3, y) for y in _y] + [(unii_x(y) + 24, y) for y in _y[::-1]], [(-162, 169), (-78, 157.5), (-32, 142.5), (25, 123), (66, 110), (88, 107), (94, 150), (60, 195), (-162, 230)]]   # pobocze wschodnie i ziemia za murem
@@ -130,6 +132,8 @@ def buduj(K, tab):
         K.obox("Panel_Jasny", p, u, .18, .18, 0, 1.05); n = 8
         for i in range(n): f = lambda t: (p[0] + u[0] * L * t * .34, p[1] + u[1] * L * t * .34, 1 + L * t * .94); K.tube("Oznak_Biale" if i % 2 else "Wn_Czerwona", [f(i / n), f((i + 1) / n)], .045, 5)
     szlaban((66, 109), (.33, -.94), 6); szlaban((43, -171), (.95, .3), 5); szlaban((-99, -42), (.9, .43), 5); szlaban((-71, 144), (-.97, .26), 5)
+    szlaban((17.0, -268.7), (.305, .952), 3.4); szlaban((19.3, -261.5), (-.305, -.952), 3.4); szlaban((-293.4, -60.4), (-.25, -.97), 4.5); szlaban((-295.5, -105.2), (-.96, .28), 5)      # brama 4, wjazd zachodni i wjazd za Atlas Arenę
+    for c, u in (((19.4, -258.6), (.305, .952)), ((-297.2, -69.6), (.36, .93))): K.obox("Ks_Biala", c, u, 1.0, .8, .08, 2.35); K.obox("Ks_Okno", c, u, 1.02, .5, 1.05, 1.95, top=False); K.obox("Ks_Okno", c, u, .7, .82, 1.05, 1.95, top=False); K.obox("Ks_Granat", c, u, 1.08, .88, 2.35, 2.5, bottom=True)      # budki przy szlabanach
     # słup kratowy 110 kV przy murze i linia na wschód (OSM)
     def slup(cx, cy, kier, gest):
         ca, sa = math.cos(kier), math.sin(kier); R = lambda a, b, z: (cx + a * ca - b * sa, cy + a * sa + b * ca, z); H = 45; pol = lambda z: 3.1 - 2.45 * min(1, z / 33); lv = [0, 6, 11.5, 16.5, 21, 25, 29, 33, 37, 41, H] if gest else [0, 11, 21, 29, 37, H]; g = .09 if gest else .13

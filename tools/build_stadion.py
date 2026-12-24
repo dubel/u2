@@ -226,7 +226,7 @@ def rail(s, d, z, u0=None, u1=None, h=1.1, m="Porecz", posts=1.6, bars=3):
     for k in range(bars): K.tube(m, [(*p, z + h * (1 - k / bars * .85)) for p in P], .028 if k == 0 else .012, 5 if k == 0 else 3)
 
 # ---------------------------------------------------------------- konstrukcja pod trybuną, promenada
-import strefa, hale, trening
+import strefa, hale, trening, plot
 BW = wnetrza.Budowa(K, side_pt, inward, zr, RC, TREAD, Z_PROM, ORDER, LEN, FX); BW.beta = UK.beta
 def przerwy(s, d, h=1.3, a=None, b=None):
     """przedziały strony poza wejściami na widownię (na wysokości d)"""
@@ -433,7 +433,7 @@ for m, y0, z0 in (("Tablica_1988", -43.62, 2.30), ("Tablica_2015", -47.90, 2.37)
     K.quad(m, (px - .02, y0 - r, z0 + r), (px - .02, y1 + r, z0 + r), (px - .02, y1 + r, z1 - r), (px - .02, y0 - r, z1 - r), 99, uv="unit")
     for a, b, c, d in ((y1, y0, z0, z0 + r), (y1, y0, z1 - r, z1), (y1, y1 + r, z0, z1), (y0 - r, y0, z0, z1)): K.box("Ramka", px - .035, px, a, b, c, d, bottom=True)
 
-BW.vip(); BW.tunele(); BW.promenada(); BW.ogrodzenie(); BW.klatka(); BW.sklep(); strefa.buduj(K, BW.tab); hale.buduj(K); trening.buduj(K); K.phase = "W"
+BW.vip(); BW.tunele(); BW.promenada(); BW.ogrodzenie(); BW.klatka(); BW.sklep(); strefa.buduj(K, BW.tab); hale.buduj(K); trening.buduj(K); plot.buduj(K); K.phase = "W"
 # ---------------------------------------------------------------- północ: biurowiec w podtrybuniu; południe: ściana z herbem
 K.phase = "N"
 Y0, Y1, OX, OH = 89.7, 106.5, 31.5, 18.0; PZ = 4.6                       # parter otwarty: podcień na słupach z bramami W2 i W3

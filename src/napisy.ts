@@ -110,6 +110,16 @@ export function szyldyKas() {
   const [c, g] = plotno(512, 9 * 168); g.textAlign = 'center'; g.textBaseline = 'middle';
   for (let i = 0; i < 9; i++) { g.fillStyle = '#a9c9ac'; g.fillRect(0, i * 168, 512, 168); g.fillStyle = '#1b2a22'; g.font = `600 112px ${FONT}`; g.fillText(`KASA ${i + 1}`, 256, i * 168 + 90, 470); } return tex(c);
 }
+/** szyldy wjazdów 3 i 4: w wierszu biała tablica „BRAMA GATE” (3/4 szerokości) i niebieska tabliczka „WJAZD” */
+export function szyldyBram() {
+  const [c, g] = plotno(1024, 512); g.textBaseline = 'middle';
+  [3, 4].forEach((n, i) => { const y = i * 256; g.fillStyle = '#eef0f1'; g.fillRect(0, y, 768, 256);
+    const s = g.createLinearGradient(470, 0, 768, 0); s.addColorStop(0, '#cfe3ec'); s.addColorStop(.35, '#8fc6dd'); s.addColorStop(1, '#5fa9cb'); wielokat(g, [560, y, 768, y, 768, y + 256, 480, y + 256], '#8fc6dd'); g.fillStyle = s; g.globalCompositeOperation = 'source-atop'; g.beginPath(); g.moveTo(560, y); g.lineTo(768, y); g.lineTo(768, y + 256); g.lineTo(480, y + 256); g.fill(); g.globalCompositeOperation = 'source-over';
+    g.fillStyle = '#4f9fd0'; g.fillRect(24, y + 34, 100, 52); g.fillStyle = '#8bbf4a'; g.fillRect(24, y + 102, 100, 52); g.fillStyle = '#c94a55'; g.fillRect(24, y + 170, 100, 52);
+    g.textAlign = 'center'; g.fillStyle = '#26313c'; g.font = `800 104px ${FONT}`; g.fillText('BRAMA', 318, y + 78, 350); g.fillText('GATE', 318, y + 182, 260); g.fillStyle = '#fff'; g.font = `800 220px ${FONT}`; g.fillText(`${n}`, 650, y + 138);
+    g.fillStyle = '#1d3f9b'; g.fillRect(768, y, 256, 256); g.fillStyle = '#fff'; g.font = `800 66px ${FONT}`; g.fillText('WJAZD', 896, y + 66, 220); g.font = `800 130px ${FONT}`; g.fillText(`${n}`, 896, y + 168); });
+  return tex(c);
+}
 /** znak na bandach boiska treningowego: gwiazdka, herb w kole i „ŁKS Łódź” (kształty liter odrysowane ze zdjęcia, bez czcionki); liczy się tylko alfa.
  *  Jednostka: 1/100 wysokości wersalika; pole 6,2 x 1,55 m, znak 836 jednostek = 6 m */
 export function bandaTreningowa() {

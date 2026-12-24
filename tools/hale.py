@@ -165,10 +165,4 @@ def kasy(K):
         for sy in (-1, 1): c = (dx + w[0] * 2.95 * sx - w[1] * 1.2 * sy, dy + w[1] * 2.95 * sx + w[0] * 1.2 * sy); K.obox("Ks_Ocynk", c, w, .09, .09, 0, 2.65)
     gx, gy = 48.6, -168.0; K.obox("Ks_Biala", (gx, gy), u, 1.0, 1.0, .08, 2.35); K.obox("Ks_Okno", (gx, gy), u, 1.02, .62, 1.05, 1.95, top=False); K.obox("Ks_Okno", (gx, gy), u, .62, 1.02, 1.05, 1.95, top=False); K.obox("Ks_Granat", (gx, gy), u, 1.08, 1.08, 2.35, 2.5, bottom=True)
     for i in range(11): c = P(-2.2 + i * 1.45, 8.2, 0); K.tube("Ks_Ocynk", [(c[0], c[1], 0), (c[0], c[1], .72), (c[0] + n[0] * .12, c[1] + n[1] * .12, .84), (c[0] + n[0] * .62, c[1] + n[1] * .62, .84), (c[0] + n[0] * .74, c[1] + n[1] * .74, .72), (c[0] + n[0] * .74, c[1] + n[1] * .74, 0)], .028, 6)
-    # ogrodzenie z pionowych prętów: na północ do bramy stadionu, na południe do wjazdu
-    a = P(-.05, -.3, 0); b = P(L + .05, -.3, 0)
-    for l in ([a[:2], (45.9, -136), (45.8, -100)], [b[:2], (54.4, -160.6), (51.2, -170.6)]):
-        for p, q in zip(l[:-1], l[1:]):
-            D = math.dist(p, q); m = max(1, round(D / 2.6)); K.quad("Ks_Plot", (*p, .06), (*q, .06), (*q, 2.15), (*p, 2.15), 99, uv=True)
-            for i in range(m + 1): c = (p[0] + (q[0] - p[0]) * i / m, p[1] + (q[1] - p[1]) * i / m); K.obox("Ks_Ocynk", c, ((q[0] - p[0]) / D, (q[1] - p[1]) / D), .045, .045, 0, 2.2)
-            for z in (.12, 2.08): K.tube("Ks_Ocynk", [(*p, z), (*q, z)], .028, 4)
+    # ogrodzenie z pionowych prętów po obu stronach kas: tools/plot.py
