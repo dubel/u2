@@ -26,7 +26,7 @@ Punkt odniesienia 51.758950825 N, 19.426292 E; oś boiska obrócona o 130,88° o
 | Dodatkowy rząd z 2015 r. | zachodnia bez premium: o jeden rząd niżej; łuki zachodnie: o jeden wyżej | numeracja rzędów względem wejść w planie miejsc | układ wysoka, wysokości przyjęte |
 | Loże, prasa | 4 rzędy po 5 miejsc przed każdą lożą (loża 10: sześć), prezydencka 64, prasa 3 rzędy | plan miejsc | liczby wysoka, odsunięcie rzędów **przyjęte** |
 | Etap 2015 | 5463 miejsca w sektorach A1, B1–B4, C1, VIP, lożach i na prasie; 5700 oficjalnie | plan miejsc | układ z 2015 r. mógł być inny; w scenie na łukach widać też skrajne krzesełka D1 i H4 |
-| Napis ŁKS ŁÓDŹ na wschodniej | litery 10 rzędów, cień z czarnych krzesełek: jedno w prawo, rząd w dół; ŁKS rzędy 17–26, ŁÓDŹ 3–12 | zdjęcia z 2022 r., film | położenie dobre, pojedyncze krzesełka przybliżone |
+| Napis ŁKS ŁÓDŹ na wschodniej | trzony na 3 miejsca, cień z czarnych krzesełek; ŁKS rzędy 16–26 (cień 15), ŁÓDŹ 2–11 (cień 1), kreski nad Ó i Ź w rzędach 12–13; zapis po numerach miejsc w sektorach F4 i F3 | trzy zdjęcia z 2022 r. (z góry, skośne, z trybuny za bramką) nałożone na plan miejsc | wysoka |
 | Przeplatanka na pozostałych trybunach | dwa pełne rzędy 14 i 15, dalej rozkład losowy coraz rzadszy (rzędy 8–20) | zdjęcia | przybliżenie, nie krzesełko po krzesełku |
 | Elewacja zachodnia | podział szkła, „ŁÓDŹ”, pionowe pasy | zdjęcia | dobra |
 | Biurowiec północny | obrys z ortofotomapy, 18 m wysokości | brak zdjęcia elewacji | **elewacja zmyślona** |

@@ -93,27 +93,44 @@ def cut_west(s, u, r):
     return r >= (PREM_R if abs(u) < 16 else GAL_R)
 
 # ---- krzesełka: barwy z ortofoto/zdjęć 2022 (napis ŁKS ŁÓDŹ na wschodniej, „chmury” czerwieni gdzie indziej)
-# Litery 10 rzędów wysokie; cień z czarnych krzesełek: jedno w prawo i jeden rząd w dół (zdjęcie z 2022 r.).
+# Wschodnia: odczyt krzesełko po krzesełku ze zdjęć z 2022 r. (X czerwone, # czarne); kolejne znaki to numery miejsc od 1, spacja = przejście.
+NAPIS_E = {"F4": {
+    26: "XXX#....... ...... .....XXX#..", 25: "XXX#....... ...... .....XXX#..", 24: "XXX#..XX#.. ...... .....XXX#..", 23: "XXX#.XX#... ...... .....XXX#..",
+    22: "XXX#XX#.... ...... .....XXX#.X", 21: "XXXXX#..... ...... .....XXXXXX", 20: "XXXX#...... ...... .....XXX##X", 19: "XXX#....... ...... .....XXX#..",
+    18: "XXX#....... ...... .....XXX#..", 17: "XXXXXXXX#.. ...... .....XXX#..", 16: "XXXXXXXX#.. .....XXX#..", 15: "#########.. .....####..",
+    13: "........... ...XX#.....", 12: "........... ..XX#......",
+    11: "....XXX#....... ....XXXXX#.....", 10: "....XXX#....... ...XXX#XXX#....", 9: "....XXX#.XX#... ..XXX#..XXX#...", 8: "....XXX#XX#.... ..XXX#..XXX#...",
+    7: "....XXXXX#..... ..XXX#..XXX#...", 6: "....XXXX#...... ..XXX#..XXX#...", 5: "....XXX#....... ..XXX#..XXX#...", 4: "....XXX#....... ..XXX#..XXX#...",
+    3: "....XXXXXXXX#.. ...XXX#XXX#....", 2: "....XXXXXXXX#.. ....XXXXX#.....", 1: "....#########.. .....####......"},
+  "F3": {
+    26: "...XXX#.... ...... ...XXXXX#..", 25: "..XXX#..... ...... ..XXX#XXX#.", 24: ".XXX#...... ...... .XXX#..XXX#", 23: "XXX#....... ...... .XXX#..####",
+    22: "XX#........ ...... ...XXX#....", 21: "X#......... ...... ....XXX#...", 20: "XX#........ ...... ......XXX#.", 19: "XXX#....... ...... .......XXX#",
+    18: ".XXX#...... ...... .XXX#..XXX#", 17: "..XXX#..... ...... ..XXX#XXX#.", 16: "...XXX#.... ...XXXXX#..", 15: "...####.... ....####...",
+    13: "........... ...XX#.....", 12: "........... ..XX#......",
+    11: "...XXXXXXX#.... ...XXXXXXXX#...", 10: "...XXXXXXXX#... ...XXXXXXXX#...", 9: "...XXX###XXX#.. ...#####XXX#...", 8: "...XXX#..XXX#.. .......XXX#....",
+    7: "...XXX#..XXX#.. ......XXX#.....", 6: "...XXX#..XXX#.. .....XXX#......", 5: "...XXX#..XXX#.. ....XXX#.......", 4: "...XXX#..XXX#.. ...XXX#........",
+    3: "...XXXXXXXX#... ...XXXXXXXX#...", 2: "...XXXXXXX#.... ...XXXXXXXX#...", 1: "...#######..... ...#########..."}}
+for s_, R_ in NAPIS_E.items():                  # długości ciągów muszą zgadzać się z planem miejsc
+    for r_, t_ in R_.items(): assert [len(q) for q in t_.split()] == [n for _, n, _ in miejsca.PLAN[s_][r_]], ("napis niezgodny z planem", s_, r_)
+def napis_e(sek, rz, nr):
+    """0 tło, 1 czerwone, 2 czarne"""
+    t = NAPIS_E.get(sek, {}).get(rz); return ".X#".index(t.replace(" ", "")[nr - 1]) if t else 0
+# Zachodnia sprzed 2022: litery 10 rzędów wysokie, bez cienia.
 GL = {"Ł": ["XXXX......", "XXXX......", "XXXX..XX..", "XXXXXXXX..", "XXXXXX....", "XXXX......", "XXXX......", "XXXX......", "XXXXXXXXXX", "XXXXXXXXXX"],
       "K": ["XXXX....XXXX", "XXXX...XXXX.", "XXXX..XXXX..", "XXXX.XXXX...", "XXXXXXXX....", "XXXXXXXX....", "XXXXXXXXX...", "XXXX.XXXXX..", "XXXX..XXXXX.", "XXXX...XXXXX"],
       "S": ["..XXXXXXX..", ".XXXXXXXXX.", "XXXX...XXXX", "XXXX.......", "XXXXXXXX...", "..XXXXXXXXX", ".......XXXX", "XXXX...XXXX", ".XXXXXXXXX.", "..XXXXXXX.."],
       "Ó": [".....XXX..", "....XXX...", "..XXXXXX..", ".XXXXXXXX.", "XXXX..XXXX", "XXXX..XXXX", "XXXX..XXXX", "XXXX..XXXX", "XXXX..XXXX", "XXXX..XXXX", ".XXXXXXXX.", "..XXXXXX.."],
       "D": ["XXXXXXXX..", "XXXXXXXXX.", "XXXX..XXXX", "XXXX..XXXX", "XXXX..XXXX", "XXXX..XXXX", "XXXX..XXXX", "XXXX..XXXX", "XXXXXXXXX.", "XXXXXXXX.."],
       "Ź": [".....XXX...", "....XXX....", "XXXXXXXXXXX", "XXXXXXXXXXX", ".......XXXX", "......XXXX.", ".....XXXX..", "....XXXX...", "...XXXX....", "..XXXX.....", "XXXXXXXXXXX", "XXXXXXXXXXX"]}
-TEXT = [("Ł", 15.2, 16), ("K", 0, 16), ("S", -15.5, 16), ("Ł", 13.4, 2), ("Ó", 4.6, 2), ("D", -4.6, 2), ("Ź", -13.4, 2)]          # znak, środek (północ po lewej), dolny rząd
 TEXT15 = [("Ł", 38.7, 2), ("K", 32.3, 2), ("S", 23.4, 2), ("Ł", -22.6, 2), ("Ó", -32.1, 2), ("D", -38.2, 2), ("Ź", -44.4, 2)]    # zachodnia do przebudowy barw przed 2022
-def litery(tekst, u, r, cien):
-    """0 tło, 1 czerwone, 2 czarne"""
-    def w(u, r):
-        for ch, c, r0 in tekst:
-            g = GL[ch]; i = math.floor((c - u) / SEAT + len(g[0]) / 2); j = r - r0
-            if 0 <= i < len(g[0]) and 0 <= j < len(g) and g[len(g) - 1 - j][i] == "X": return True
-        return False
-    if w(u, r): return 1
-    return 2 if cien and (w(u + SEAT, r) or w(u + SEAT, r + 1) or w(u, r + 1)) else 0
-def color(s, u, r, x, y):
+def litery(u, r):
+    for ch, c, r0 in TEXT15:
+        g = GL[ch]; i = math.floor((c - u) / SEAT + len(g[0]) / 2); j = r - r0
+        if 0 <= i < len(g[0]) and 0 <= j < len(g) and g[len(g) - 1 - j][i] == "X": return 1
+    return 0
+def color(s, u, r, sek, rz, nr):
     if s == "W" and abs(u) < 16: return 1
-    if s == "E" and abs(u) < 27: return litery(TEXT, u, r, True)
+    if s == "E" and abs(u) < 27: return napis_e(sek, rz, nr)
     if s == "W": return 0
     w = abs(r - 13.5); p = 1.0 if w <= .6 else max(0, 1 - (w - .6) / 6.4) ** .8 * .85   # przeplatanka: dwa pełne rzędy na wysokości wejść, dalej coraz rzadziej (zdjęcie trybuny północnej)
     if s in ("NW", "SW"): p *= .75
@@ -160,9 +177,9 @@ for s in ("NW", "SW"):                              # 30. rząd łuków z 2015 r
     for i in range(16):
         a, b = math.pi / 32 * i, math.pi / 32 * (i + 1); z = zr(ROWS - 1); A, B, C, D = side_pt(s, REAR, a), side_pt(s, REAR, b), side_pt(s, D_MUR, b), side_pt(s, D_MUR, a); facing("Beton", [(*A, z + .35), (*B, z + .35), (*C, z + .35), (*D, z + .35)], (0, 0, 1)); facing("Beton", [(*A, z), (*B, z), (*B, z + .35), (*A, z + .35)], (A[0] - D[0], A[1] - D[1], 0))
 for s, u, r, sek, rz, nr in UK.miejsca():
-    d = UK.ds(r); x, y = side_pt(s, d, u); nx, ny = inward(s, d, u); k = color(s, u, r, x, y); z = zr(r) if r < ROWS else zr(ROWS - 1) + .35
+    d = UK.ds(r); x, y = side_pt(s, d, u); nx, ny = inward(s, d, u); k = color(s, u, r, sek, rz, nr); z = zr(r) if r < ROWS else zr(ROWS - 1) + .35
     if cut_west(s, u, r): raise SystemExit(f"krzesełko poza trybuną: {sek} {rz}/{nr}")
-    seats.append((x, y, z, math.atan2(nx, -ny), k, ORDER.index(s), max(0, r), litery(TEXT15, u, r, False) if s == "W" and abs(u) >= 16 else k, sek, rz, nr))
+    seats.append((x, y, z, math.atan2(nx, -ny), k, ORDER.index(s), max(0, r), litery(u, r) if s == "W" and abs(u) >= 16 else k, sek, rz, nr))
 
 RZEDY = []                                          # napisy do atlasu (kolejność = pole), rysuje je src/napisy.ts
 def palak(s, r, p, n, bok):
