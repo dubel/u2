@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { bandy, baner, herb, historia, napisLodz, napisStadion, numeryRzedow, szyld, tablice, telebim } from './napisy';
+import { bandy, baner, herb, historia, napisStadion, numeryRzedow, szyld, tablica1988, tablica2015, tablice, telebim } from './napisy';
 
 export interface Trasa { brama: string; p: [number, number, number][]; rzad?: number }
 export interface Opisy { lampy: [number, number][]; sektory: string[]; tablice: string[]; siatka: [number, number]; rzedy: string[]; siatkaRzedow: [number, number]; trasy: Record<string, Trasa> }
@@ -23,7 +23,7 @@ const MATY: Record<string, Opis> = {
   Elewacja: { color: 0x8d8b86, roughness: 0.85, wzor: 'alb *= .74 + .4 * beton(w, n);', po: 'e += vec3(1., .82, .58) * uNoc * .1;' },
   Brama: { color: 0x3c4146, roughness: 0.6, wzor: 'alb *= .85 + .15 * step(.12, fract(w.y * 4.));' },
   Panel: { color: 0x54585c, roughness: 0.48, metalness: 0.25, wzor: 'vec2 q = vec2(abs(n.x) > abs(n.z) ? w.z : w.x, w.y); alb *= .94 + .1 * hash(floor(vec2(q.x / 2.5, q.y / .85))); alb *= 1. - .5 * max(fuga(q.x / 2.5, .008), fuga(q.y / .85, .02)) * step(abs(n.y), .5);' },
-  Panel_Jasny: { color: 0x8e9195, roughness: 0.5, metalness: 0.2 }, Profil: { color: 0x3a3e43, roughness: 0.4, metalness: 0.5 },
+  Panel_Jasny: { color: 0x8e9195, roughness: 0.5, metalness: 0.2 }, Profil: { color: 0x3a3e43, roughness: 0.4, metalness: 0.5 }, Ramka: { color: 0x74787c, roughness: 0.45, metalness: 0.2 },
   Zaluzja: { color: 0x6d7074, roughness: 0.5, metalness: 0.4, wzor: 'alb *= .45 + .55 * smoothstep(.0, .6, fract(w.y * 6.));' },
   Dach_Plaski: { color: 0x55585b, roughness: 0.95 },
   Szklo: { color: 0x1b242b, ...SZKLO, po: 'e += vec3(1., .90, .76) * uNoc * (.05 + .05 * smoothstep(0., 4., w.y));' },
@@ -144,7 +144,22 @@ function murawa() {
   return m;
 }
 
-const NIE_RZUCA = /Kolizja|Oznak|Krawez|Kratka|Trawa_Szt|Ogrodzenie|Tablice|Wn_|Szklo|Siatka|Pilkochwyt|Herb|Napis|Telebim|Banda|Murawa|Zolty|Flaga|Lampa/;
+/** „ŁÓDŹ” z folii na szkle fasady zachodniej (logotyp miasta), liczone w metrach elewacji ze zdjęcia wyprostowanego do jej płaszczyzny.
+ *  Bez płótna 2D: na iPhonie napis z tekstury nie był widoczny (podejrzenie: paski wycinane przez destination-out; w Chromium i WebKitGTK nie do odtworzenia). */
+const LODZ = /* glsl */`
+  vec2 p = vec2(w.z, (w.y - 10.73) / 1.09); float k = .33, d;                                                      // na zdjęciu okręgi są o 9% wyższe niż szersze
+  #define PROST(x0, x1, y0, y1) max(max(x0 - p.x, p.x - x1), max((y0 - 10.73) / 1.09 - p.y, p.y - (y1 - 10.73) / 1.09))
+  d = min(min(PROST(22.70, 23.36, 7.70, 11.90), PROST(22.70, 25.07, 7.70, 8.43)), PROST(22.70, 24.50, 10.06, 10.80));   // Ł
+  d = min(d, max(max(abs(length(p - vec2(24.0, 3.26)) - 3.54) - k, 24.4 - p.x), p.y - 3.04));                         // ukośna Ł
+  float o = abs(length(p - vec2(31.35, 0.)) - 2.72) - k; d = min(d, max(o, -max(max(30.63 - p.x, p.x - 31.33), -p.y)));       // Ó, przerwa u góry
+  d = min(d, max(abs(length(p - vec2(35.30, 0.)) - 2.72) - k, 35.47 - p.x));                                          // D
+  d = min(d, min(PROST(43.15, 43.96, 11.58, 14.04), PROST(38.28, 43.96, 5.24, 6.10)));                                // Ź
+  d = min(d, max(max(abs(length(p - vec2(43.9, -4.2)) - 5.25) - .36, p.x - 43.6), -4.3 - p.y));
+  d = min(d, min(PROST(30.67, 31.26, 14.56, 15.36), PROST(41.35, 42.00, 14.84, 15.55)));                              // kreski nad Ó i Ź
+  float f = max(length(fwidth(p)) * .7, 1e-4), t = w.y / .06, ft = fwidth(t);                                       // paski folii co 6 cm; z daleka średnia krycia
+  float pas = mix(1. - smoothstep(.30 - ft, .30 + ft + 1e-4, abs(fract(t) - .5)), .6, smoothstep(.25, .6, ft));
+  alb = vec3(.90, .91, .90); diffuseColor.a *= (1. - smoothstep(-f, f, d)) * pas;`;
+const NIE_RZUCA = /Kolizja|Oznak|Krawez|Kratka|Trawa_Szt|Ogrodzenie|Tablice|Wn_|Szklo|Siatka|Pilkochwyt|Herb|Napis|Tablica_|Telebim|Banda|Murawa|Zolty|Flaga|Lampa/;
 export async function wczytajStadion(opisy: Opisy, onProgress: (f: number) => void) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), tl = new THREE.TextureLoader();
   const t = async (u: string, srgb = true) => { const x = await tl.loadAsync(u); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 8; if (srgb) x.colorSpace = THREE.SRGBColorSpace; return x; };
@@ -171,7 +186,8 @@ export async function wczytajStadion(opisy: Opisy, onProgress: (f: number) => vo
     else if (nazwa === 'Pilkochwyt') m = siatka(0.14, 0x2c7a46, 0.022, false);
     else if (nazwa === 'Herb') m = znak(herb(), 1.1); else if (nazwa === 'Napis_Stadion') m = znak(napisStadion(), 1.6);
     else if (nazwa === 'Napis_Rzedy') m = latka(new THREE.MeshStandardMaterial({ map: numeryRzedow(opisy.rzedy, opisy.siatkaRzedow), roughness: .9, transparent: true, alphaTest: .05, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), { klucz: nazwa, budowa, lampy: true });
-    else if (nazwa === 'Napis_Lodz') m = znak(napisLodz(), 0.5, { opacity: 0.62 });
+    else if (nazwa === 'Napis_Lodz') m = latka(new THREE.MeshStandardMaterial({ roughness: 0.6, transparent: true, opacity: .9, alphaTest: 0.02 }), { klucz: nazwa, budowa, wzor: LODZ, po: 'e += alb * diffuseColor.a * uNoc * .5;' });
+    else if (nazwa === 'Tablica_2015' || nazwa === 'Tablica_1988') m = latka(new THREE.MeshStandardMaterial({ map: nazwa === 'Tablica_2015' ? tablica2015() : tablica1988(), roughness: .35 }), { klucz: 'pamiatkowa', budowa, po: 'e += alb * uNoc * .6;' });
     else if (nazwa === 'Herb_Tlo') m = latka(new THREE.MeshStandardMaterial({ color: 0xf0f1ef, roughness: 0.5 }), { klucz: nazwa, budowa, po: 'e += vec3(.95, .97, 1.) * uNoc * .75;' });
     else if (nazwa === 'Banda' || nazwa === 'Telebim') {
       const x = nazwa === 'Banda' ? bandy() : telebim(); if (nazwa === 'Banda') { x.repeat.set(1 / 33, 1 / 0.95); pasy.push(x); }

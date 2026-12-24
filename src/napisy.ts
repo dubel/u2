@@ -41,7 +41,8 @@ export function tablice(lista: string[], [kol, wie]: [number, number]) {
     g.restore();
   }
   lista.forEach((t, i) => { if (znaki.includes(t)) return; const x = (i % kol) * 256, y = Math.floor(i / kol) * 128, brama = /^W\d$/.test(t), park = /^P\d$/.test(t), ciemna = /^(1908|WOMAN)$/.test(t), sektor = /^[A-H]\d$/.test(t), vip = /VIP|SKYBOX|LOŻA/.test(t); g.fillStyle = park ? '#0b3fa8' : ciemna ? '#141517' : t === 'GOŚCIE' ? '#2f5f94' : t === 'WYJŚCIE' ? '#0c7a3d' : brama ? '#f07f1a' : sektor ? CZERW : vip ? '#17181b' : /^\d+$/.test(t) ? '#2a2d31' : '#f3f2ee'; g.fillRect(x, y, 256, 128);
-    g.fillStyle = park || ciemna || t === 'GOŚCIE' || t === 'WYJŚCIE' ? '#fff' : brama ? '#15171b' : sektor || /^\d+$/.test(t) ? '#fff' : vip ? '#d9b566' : '#15171b'; g.font = `800 ${t.length < 3 ? 92 : t.length < 6 ? 66 : 34}px ${FONT}`; g.fillText(t, x + 128, y + 67, 236); });
+    g.fillStyle = park || ciemna || t === 'GOŚCIE' || t === 'WYJŚCIE' ? '#fff' : brama ? '#15171b' : sektor || /^\d+$/.test(t) ? '#fff' : vip ? '#d9b566' : '#15171b'; g.font = `800 ${t.length < 3 ? 92 : t.length < 6 ? 66 : 34}px ${FONT}`; g.fillText(t, x + 128, y + 67, 236);
+    if (t === 'MEDIA') { g.fillStyle = '#5fae3a'; g.beginPath(); g.moveTo(x, y + 100); g.quadraticCurveTo(x + 128, y + 134, x + 256, y + 100); g.lineTo(x + 256, y + 128); g.lineTo(x, y + 128); g.fill(); } });
   return tex(c);
 }
 export function napisStadion() {
@@ -50,12 +51,47 @@ export function napisStadion() {
   g.font = `700 150px ${FONT}`; const pisz = (d: number) => { g.fillText('STADION MIEJSKI W ŁODZI', 1024 + d, 106 + d, 1980); g.fillText('IM. WŁADYSŁAWA KRÓLA', 1024 + d, 300 + d, 1980); };
   for (let d = 10; d > 0; d--) { g.fillStyle = d > 6 ? '#3a3b3c' : '#7d8286'; pisz(d); } g.fillStyle = '#e9edf0'; pisz(0); return tex(c);
 }
-/** „ŁÓDŹ” na szkle fasady zachodniej: logotyp miasta w paskach folii */
-export function napisLodz() {
-  const [c, g] = plotno(2048, 830); g.strokeStyle = '#fff'; g.lineWidth = 78; g.lineCap = 'butt'; const p = (d: string) => g.stroke(new Path2D(d));
-  p('M95 340 L95 745 L290 745'); p('M95 480 C300 480 430 330 470 90'); p('M770 415 m-255 0 a255 255 0 1 0 510 0 a255 255 0 1 0 -510 0'); g.fillStyle = '#fff'; g.fillRect(735, 18, 78, 78);
-  p('M1080 160 A255 255 0 0 1 1080 670'); p('M1920 120 L1920 330 C1600 330 1450 560 1450 790 L1960 790'); g.fillRect(1640, 18, 78, 78);
-  g.globalCompositeOperation = 'destination-out'; for (let y = 0; y < 830; y += 14) g.fillRect(0, y, 2048, 4); return tex(c);
+/** tablice pamiątkowe przy wejściu MEDIA: przerysowane ze zdjęć (Wikimedia Commons), pole 1024 x 752 bez ramki */
+const ZLOTO = '#dcb765', SZERYF = '"Century Schoolbook","Georgia","Times New Roman","Liberation Serif",serif';
+function granit(tlo: [number, number, number], ziarno: number, iskry: number) {
+  const [c, g] = plotno(1024, 752), d = g.createImageData(1024, 752); let r = 7; const los = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < d.data.length; i += 4) { const x = (los() - .5) * ziarno + (los() < iskry ? 70 : 0); for (let k = 0; k < 3; k++) d.data[i + k] = tlo[k] + x; d.data[i + 3] = 255; }
+  g.putImageData(d, 0, 0); return [c, g] as const;
+}
+/** wiersz rozciągnięty dokładnie od x0 do x1; h: wysokość wersalika */
+function wiersz(g: CanvasRenderingContext2D, t: string, x0: number, x1: number, y: number, h: number) {
+  g.save(); g.font = `700 ${h / .68}px ${SZERYF}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.translate(x0, y); g.scale((x1 - x0) / g.measureText(t).width, 1);
+  g.fillStyle = 'rgba(0,0,0,.55)'; g.fillText(t, 2, 2); g.fillStyle = ZLOTO; g.fillText(t, 0, 0); g.restore();
+}
+function sruby(g: CanvasRenderingContext2D, kolor: string) {
+  for (const x of [41, 983]) for (const y of [41, 711]) { const s = g.createRadialGradient(x - 6, y - 6, 2, x, y, 20); s.addColorStop(0, '#fff0c8'); s.addColorStop(.35, kolor); s.addColorStop(1, '#3a2a14'); g.fillStyle = s; g.beginPath(); g.arc(x, y, 20, 0, 7); g.fill(); }
+}
+function wielokat(g: CanvasRenderingContext2D, p: number[], kolor: string) { g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); g.fillStyle = kolor; g.fill(); }
+export function tablica2015() {
+  const [c, g] = granit([74, 84, 96], 46, 0); g.lineJoin = 'round';
+  // skrzyżowane flagi: biało-czerwona i biało-czerwono-biała
+  wielokat(g, [449, 74, 424, 88, 410, 124, 392, 132, 388, 160, 402, 186, 424, 152, 452, 128, 474, 122], '#eef0f2'); wielokat(g, [474, 122, 452, 128, 424, 152, 402, 186, 402, 232, 424, 200, 440, 194, 452, 162, 490, 156], '#c3202c');
+  wielokat(g, [581, 74, 610, 90, 624, 126, 642, 136, 645, 162, 632, 194, 634, 234, 610, 200, 594, 192, 580, 164, 541, 156, 557, 120], '#eef0f2'); wielokat(g, [566, 100, 588, 106, 606, 142, 638, 178, 633, 208, 612, 186, 596, 160, 582, 132, 559, 118], '#c3202c');
+  for (const [a, b] of [[451, 541], [580, 492]]) { g.strokeStyle = ZLOTO; g.lineWidth = 8; g.beginPath(); g.moveTo(a, 58); g.lineTo(b, 208); g.stroke(); g.fillStyle = ZLOTO; g.beginPath(); g.arc(a, 53, 8, 0, 7); g.fill(); }
+  wiersz(g, 'ŁÓDŹ - 2015', 645, 920, 112, 35); wiersz(g, 'W hołdzie wszystkim zmarłym kibicom', 45, 987, 304, 38); wiersz(g, 'Łódzkiego Klubu Sportowego.', 152, 883, 362, 38);
+  wiersz(g, 'Kto żyje w sercach tych, którzy pozostają,', 143, 892, 491, 28); wiersz(g, 'nie umiera.', 419, 622, 535, 28);
+  // rytowane zarysy: herb Łodzi z łodzią i wiosłem, obok herb klubu w kole
+  g.strokeStyle = g.fillStyle = '#a9b0b8'; g.lineWidth = 4; g.stroke(new Path2D('M232 588L226 550L108 575L134 688Q138 700 152 698Q188 688 201 702Q212 686 243 680'));
+  for (let k = 0; k < 4; k++) g.stroke(new Path2D(`M${124 + k * 7} ${602 + k * 9}L${150 + k * 4} ${630 + k * 7}L${212 + k * 2} ${617 + k * 7}L${223 + k * 2} ${590 + k * 9}`));
+  g.lineWidth = 7; g.stroke(new Path2D('M194 590L158 668')); g.lineWidth = 4; g.beginPath(); g.arc(299, 625, 75, 0, 7); g.stroke(); g.save(); g.translate(299, 625); g.rotate(.2); znakHerbu(g, 0, 0, 122, '#a9b0b8'); g.restore();
+  sruby(g, '#a98538'); return tex(c);
+}
+export function tablica1988() {
+  const [c, g] = granit([31, 36, 44], 30, .012);
+  wiersz(g, 'DZIAŁACZOM ı ZAWODNIKOM', 36, 982, 130, 51); wiersz(g, 'ŁÓDZKIEGO KLUBU SPORTOWEGO', 36, 982, 194, 43); wiersz(g, 'KTÓRZY ODESZLI OD NAS NA ZAWSZE', 36, 982, 246, 35);
+  wiersz(g, 'W HISTORII KLUBU ı NASZEJ PAMIĘCI', 36, 971, 298, 33); wiersz(g, 'ŻYĆ BĘDĄ WIECZNIE', 398, 975, 350, 33); wiersz(g, 'CZEŚĆ ICH PAMIĘCI', 457, 972, 477, 33); wiersz(g, 'SENIORZY', 645, 915, 583, 33); wiersz(g, 'ŁÓDŹ-1988', 104, 368, 672, 33);
+  // dawny znak klubu: litery i flaga w kole, dookoła wieniec z iksami u góry i u dołu
+  g.save(); g.translate(206, 482); g.fillStyle = '#15181d'; g.beginPath(); g.arc(0, 0, 109, 0, 7); g.fill(); g.strokeStyle = ZLOTO; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, 79, 0, 7); g.stroke();
+  for (let i = 0; i < 14; i++) { if (i % 7 === 0) continue; g.save(); g.rotate(i * Math.PI / 7); g.translate(0, -94); g.rotate(i < 7 ? .25 : -.25); g.fillStyle = ZLOTO; g.beginPath(); g.ellipse(0, 0, 19, 9, 0, 0, 7); g.fill(); g.fillStyle = '#15181d'; g.fillRect(-11, -1, 22, 2); g.restore(); }
+  for (const s of [-1, 1]) { g.lineWidth = 7; g.beginPath(); g.moveTo(-13, s * 105); g.lineTo(13, s * 84); g.moveTo(13, s * 105); g.lineTo(-13, s * 84); g.stroke(); }
+  wiersz(g, 'ŁKS', -56, 62, 2, 48); g.strokeStyle = ZLOTO; g.lineWidth = 6; g.beginPath(); g.moveTo(-64, -12); g.lineTo(-18, 74); g.stroke();
+  wielokat(g, [-60, -6, -28, 6, 6, 0, 36, 6, 50, 54, 18, 58, -8, 50, -30, 56], ZLOTO); wielokat(g, [-54, -2, -28, 10, 6, 4, 33, 9, 45, 51, 18, 54, -8, 46, -29, 51], '#eceae4'); wielokat(g, [-46, 14, -24, 24, 8, 18, 37, 23, 41, 37, 12, 40, -10, 32, -35, 39], '#c8696a');
+  g.restore(); sruby(g, '#a8693f'); return tex(c);
 }
 /** bandy LED: przewijany pas w barwach klubu (bez reklam) */
 export function bandy() {

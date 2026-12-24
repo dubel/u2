@@ -30,6 +30,9 @@ Punkt odniesienia 51.758950825 N, 19.426292 E; oś boiska obrócona o 130,88° o
 | Napis ŁKS ŁÓDŹ na wschodniej | trzony na 3 miejsca, cień z czarnych krzesełek; ŁKS rzędy 16–26 (cień 15), ŁÓDŹ 2–11 (cień 1), kreski nad Ó i Ź w rzędach 12–13; zapis po numerach miejsc w sektorach F4 i F3 | trzy zdjęcia z 2022 r. (z góry, skośne, z trybuny za bramką) nałożone na plan miejsc | wysoka |
 | Przeplatanka na pozostałych trybunach | dwa pełne rzędy 14 i 15, dalej rozkład losowy coraz rzadszy (rzędy 8–20) | zdjęcia | przybliżenie, nie krzesełko po krzesełku |
 | Elewacja zachodnia | podział szkła, „ŁÓDŹ”, pionowe pasy | zdjęcia | dobra |
+| Napis ŁÓDŹ na szkle zachodnim | od 1,5 m do 22,8 m od północnej krawędzi pola szkła, grubość liter ok. 0,7 m, paski folii co 6 cm | zdjęcie z Commons wyprostowane do płaszczyzny elewacji (cztery narożniki pola szkła) | kształt i położenie dobre (±0,2 m), podziałka pasków szacunek |
+| Wejście MEDIA | drzwi y −47,5…−45,27, wys. 2,5 m, ściana z paneli od y −42,95 do narożnika, nad drzwiami oprawa, obok tabliczka | to samo zdjęcie | położenie dobre; wysokości średnie (poziom gruntu na zdjęciu wypada 0,5 m wyżej, przeliczone od progu) |
+| Tablice pamiątkowe | 0,93 × 0,70 m z ramką; „1988” na północ od drzwi MEDIA (y −43,62…−44,55, spód 2,30 m), „2015” na południe (y −47,90…−48,83, spód 2,37 m) | to samo zdjęcie; treść i układ z dwóch zdjęć tablic na Commons | treść wysoka, położenie dobre, wymiary średnie; krój pisma zastępczy, znak w wieńcu uproszczony |
 | Biurowiec północny | obrys z ortofotomapy, 18 m wysokości | brak zdjęcia elewacji | **elewacja zmyślona** |
 | Sektory, bramy W2–W5, wejście VIP i Skybox | układ i przypisanie sektorów | oficjalny plan klubu | układ wysoka, położenie co do metra średnia |
 | Liczba kołowrotów, przebieg ogrodzenia między bramami | 8–9 w bramie | plan, zdjęcia | przybliżenie |

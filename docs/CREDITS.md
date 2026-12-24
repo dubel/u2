@@ -19,5 +19,6 @@ Wzór wnętrz, wejść i napisu (tylko oglądane): [Stadium Guide](https://www.y
 
 Opis konstrukcji: builderpolska.pl, sztuka-architektury.pl, modernizacjaroku.org.pl, whitemad.pl, uml.lodz.pl, lkslodz.pl, Wikipedia.
 - `data/strefa.json`, `public/assets/nawierzchnie.webp`, układ parkingów i ulic: © OpenStreetMap contributors, ODbL.
+- Tablice pamiątkowe, wejście MEDIA i napis ŁÓDŹ na elewacji zachodniej narysowane od nowa na podstawie obejrzanych zdjęć z Wikimedia Commons; zdjęć nie ma w repozytorium.
 - Sklep, sektor gości i strefa wschodnia odrysowane na podstawie obejrzanych zdjęć (lodz.pl, radiolodz.pl, lkslodz.pl), filmu z YouTube i Google Street View; żaden z tych materiałów nie jest w repozytorium.
 - Światło nocne, wejścia i promenada (tylko oglądane): [mecz ŁKS – Jagiellonia](https://www.youtube.com/watch?v=_lXj_KHGJQI), [Stadium Tour](https://www.youtube.com/watch?v=P7VT5rFMxTg), [vlog TS Podbeskidzie](https://www.youtube.com/watch?v=bKusCEOfyLc), raporty z budowy ŁKS TV: [listopad 2021](https://www.youtube.com/watch?v=0kAPsGuxWT4), [styczeń 2022](https://www.youtube.com/watch?v=8WMWjQFs7is), [kwiecień 2022](https://www.youtube.com/watch?v=siUokyJXW4A), [mapa cateringu klubu](https://lkslodz.pl/kibice/catering/).

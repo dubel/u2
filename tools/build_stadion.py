@@ -411,15 +411,27 @@ for y0, y1 in ((-50.4, -49.2), (49.2, 50.4)): wface("Panel", y0, y1, 0, 15.6)
 for y0, y1 in ((-21.2, -18.4), (18.4, 21.2)): wface("Zaluzja", y0, y1, 0, 15.6, -.04)
 for i in range(24):                                                                  # parter: filary i cofnięte wejścia
     y = -49.2 + i * 98.4 / 23; w = 1.5 if i % 3 == 0 else .55
+    if y < -42: continue                                                             # południowy kraniec to pełna ściana z wejściem MEDIA (niżej)
     if 18 < abs(y) < 21.4 or any(a - w < y < b + w for a, b in ((-17.2, -15.0), (.6, 2.8))): continue
     K.box("Panel", px, px + 1.6, max(-50, y - w), min(50, y + w), 0, 4.5)
 wface("Panel_Jasny", -49.2, 49.2, 4.2, 4.5, -.02); DRZWI = [(-17.2, -15.0), (.6, 2.8)]                                                  # Skybox, VIP (plan stadionu)
-for a, b in zip([-49.2] + [q[1] for q in DRZWI], [q[0] for q in DRZWI] + [49.2]): K.quad("Szklo", (px + 1.6, b, 0), (px + 1.6, a, 0), (px + 1.6, a, 4.4), (px + 1.6, b, 4.4))
+for a, b in zip([-42.95] + [q[1] for q in DRZWI], [q[0] for q in DRZWI] + [49.2]): K.quad("Szklo", (px + 1.6, b, 0), (px + 1.6, a, 0), (px + 1.6, a, 4.4), (px + 1.6, b, 4.4))
 for (a, b), t in zip(DRZWI, ("SKYBOX", "VIP")):
     K.quad("Szklo", (px + 1.6, b, 2.5), (px + 1.6, a, 2.5), (px + 1.6, a, 4.4), (px + 1.6, b, 4.4)); BW.tab(t, (px + 1.5, (a + b) / 2, 3.0), (0, -1), 2.0, .8)
     for y in (a, b): K.box("Profil", px + 1.5, px + 1.7, y - .06, y + .06, 0, 2.5); K.obox("Szklo_Balustrada", (px + 2.1, y), (1, 0), .5, .02, .05, 2.45)
 K.quad("Beton_Spod", (px, 49.2, 4.35), (px + 1.6, 49.2, 4.35), (px + 1.6, -49.2, 4.35), (px, -49.2, 4.35))
-K.quad("Napis_Lodz", (px - .02, -22.4, 5.2), (px - .02, -47.6, 5.2), (px - .02, -47.6, 15.4), (px - .02, -22.4, 15.4), 99, uv="unit")
+K.quad("Napis_Lodz", (px - .02, -22.4, 5.0), (px - .02, -44.3, 5.0), (px - .02, -44.3, 15.6), (px - .02, -22.4, 15.6), 99)      # kształt liter liczy shader (src/stadion.ts)
+# południowy kraniec: ściana z paneli, wejście MEDIA i dwie tablice pamiątkowe (zdjęcie wyprostowane do płaszczyzny elewacji)
+MA, MB = -47.5, -45.27
+for a, b in ((-49.2, MA), (MB, -42.95)): K.box("Panel", px, px + 1.6, a, b, 0, 4.5)
+K.box("Panel", px, px + 1.6, MA, MB, 2.5, 4.5, bottom=True); K.quad("Szklo", (px + .3, MB, 0), (px + .3, MA, 0), (px + .3, MA, 2.5), (px + .3, MB, 2.5))
+for y in (MA + .05, (MA + MB) / 2, MB - .05): K.box("Profil", px + .22, px + .3, y - .06, y + .06, 0, 2.5)
+K.box("Profil", px + .22, px + .3, MA, MB, 2.38, 2.5, bottom=True); K.box("Lampa", px - .09, px, -46.6, -46.2, 2.63, 2.85, bottom=True)
+BW.tab("MEDIA", (px - .03, -48.47, 1.78), (0, -1), .96, .54)
+for m, y0, z0 in (("Tablica_1988", -43.62, 2.30), ("Tablica_2015", -47.90, 2.37)):    # y0: krawędź północna, od strony patrzącego lewa
+    y1, z1, r = y0 - .93, z0 + .70, .032
+    K.quad(m, (px - .02, y0 - r, z0 + r), (px - .02, y1 + r, z0 + r), (px - .02, y1 + r, z1 - r), (px - .02, y0 - r, z1 - r), 99, uv="unit")
+    for a, b, c, d in ((y1, y0, z0, z0 + r), (y1, y0, z1 - r, z1), (y1, y1 + r, z0, z1), (y0 - r, y0, z0, z1)): K.box("Ramka", px - .035, px, a, b, c, d, bottom=True)
 
 BW.vip(); BW.tunele(); BW.promenada(); BW.ogrodzenie(); BW.klatka(); BW.sklep(); strefa.buduj(K, BW.tab)
 # ---------------------------------------------------------------- północ: biurowiec w podtrybuniu; południe: ściana z herbem
