@@ -1,7 +1,7 @@
 """Teren wokół stadionu: maska nawierzchni, parkingi P1, P3, P4, P5, oznakowanie, mur od lasu, słup energetyczny, latarnie i auta.
 Źródła: OpenStreetMap (data/strefa.json), oficjalny plan stadionu, ortofotomapa. Układ sceny (x wschód, y północ)."""
 import json, math, os, random, sys
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import geo
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import geo, trening
 E = json.load(open(geo.ROOT + "/data/strefa.json"))["elements"]
 W = {e["id"]: [geo.to_scene(p["lat"], p["lon"]) for p in e["geometry"]] for e in E if e["type"] == "way"}
 TAG = {e["id"]: e.get("tags", {}) for e in E if e["type"] == "way"}
@@ -75,6 +75,8 @@ def maska(plik, atlas):
         for q in p: a, b = px(q); d.ellipse([a - w * s / 2, b - w * s / 2, a + w * s / 2, b + w * s / 2], fill=f)
     for z in TLO: D[2].polygon([px(p) for p in z], fill=255); D[0].polygon([px(p) for p in z], fill=0)
     for z in ZIELEN: D[2].polygon([px(p) for p in z], fill=255); D[0].polygon([px(p) for p in z], fill=0)
+    for z, k in ((trening.TRAWNIK, 2), (trening.CHODNIK, 0), (trening.DOJAZD, 0), (trening.TRAWA_POLUDNIE, 2), (trening.WYSPA, 2), (trening.FURTKA, 0)):      # przy boisku treningowym
+        for i in range(3): D[i].polygon([px(p) for p in z], fill=255 if i == k else 0)
     for p in UNII: tasma(D[1], p, 8.6); tasma(D[0], p, 8.6, 0); tasma(D[2], p, 8.6, 0)
     for p, w in ((ZATOKA, 4.0), ([(100, 75), (142, 74)], 6)): tasma(D[1], p, w); tasma(D[2], p, w, 0)
     tasma(D[1], SCIEZKA, 2.6); tasma(D[2], SCIEZKA, 2.6, 0); tasma(D[0], SCIEZKA[1:-2], 2.6, 0)

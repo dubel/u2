@@ -76,6 +76,16 @@ Punkt odniesienia 51.758950825 N, 19.426292 E; oś boiska obrócona o 130,88° o
 | Toalety | jedenaście zespołów w modelu | wystrój z filmów klubu | wystrój średnia, **liczba, miejsce i układ przyjęte** |
 | Strefa rodzinna przy F6 | wnęka 5 m, romby, sztuczna trawa | strona klubu, film | rodzaj dobra, miejsce ok. kilku metrów; postaci z kreskówek pominięte |
 | Treść osi czasu w strefie VIP | | | **zmyślona** |
+| Boisko treningowe: położenie, obrót, linie | środek (-215,8; 73,9), oś 17,8° od osi stadionu, pole 65,7 × 105 m | ortofotomapa wyprostowana do osi boiska | wysoka |
+| Linie przerywane na boisku treningowym | v = ±18 m, przedłużenia pól karnych, u = ±9,16 i ±20,16 m; kreska 1,1 m co 3 m | ortofotomapa | położenie wysoka, długość kreski średnia |
+| Ogrodzenie boiska treningowego | ok. 74 × 110 m, wysokość 2,65 m | obrys: ortofotomapa i OSM; wysokość: zdjęcia z 23.06.2026 | obrys ok. 0,5 m, wysokość średnia |
+| Bandy z herbem i napisem „ŁKS Łódź” | od 0,35 do 2,6 m, znak 6 m, panel 13,85 m, po 8 na dłuższych i 5 na krótszych bokach | proporcje ze zdjęć; skala z wysokości bramki | wzór wysoka, wysokość średnia, **liczba paneli i ich początki szacunek** |
+| Piłkochwyty za bramkami | 40 m, 8 pól, wysokość 6 m, zastrzały na końcach | ortofotomapa, zdjęcia | szerokość dobra, wysokość średnia |
+| Bramki na boisku treningowym | na każdym końcu stała i przenośna obok | ortofotomapa | dobra (przenośne bywają przestawiane) |
+| Ławki rezerwowych, siedziska za wschodnim ogrodzeniem | dwie wiaty po 7 m; dwa rzędy w czterech odcinkach | ortofotomapa, zdjęcia | położenie dobra, budowa szacunek |
+| Maszty boiska treningowego | cztery, 16 m, po osiem naświetlaczy | położenie: ortofotomapa; wysokość: zdjęcie | położenie dobra, wysokość i liczba opraw szacunek; **świecenie nocą przyjęte** |
+| Furtki boiska treningowego | południowa (dojście z kostki), wschodnia, północno-zachodnia | ortofotomapa, zdjęcia | istnienie średnia, **miejsce co do metra i otwarta południowa przyjęte** |
+| Małe bramki, manekiny i piłki na boisku treningowym | rodzaj ze zdjęć | | **rozstawienie zmyślone** |
 
 ## Rozbieżności i braki
 

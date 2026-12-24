@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { latka, U } from './stadion';
+import { latka, TRENING, U } from './stadion';
 import { wczytajAuta } from './auta';
 interface Dane { budynki: { p: [number, number][]; h: number }[]; drzewa: [number, number, number, number][]; drogi: { p: [number, number][]; k: string }[]; auta: [number, number, number][]; ruch: [number, number][] }
 
@@ -20,6 +20,7 @@ export async function wczytajOtoczenie(maxAniso: number) {
   const gm = latka(new THREE.MeshStandardMaterial({ roughness: .95 }), { klucz: 'grunt', lampy: true, cien: true, wzor: /* glsl */`
     // fosa Atlas Areny i zjazd do niej (geometria w tools/hale.py)
     { vec2 q = w.xz - vec2(-193.5, 95.); float r = length(q); vec2 z = vec2(w.x + 122., -w.z + 49.), u = vec2(.93335, .35898); float zu = dot(z, u), zn = abs(dot(z, vec2(-u.y, u.x))); if (r > 66.2 && r < 84. || r > 80. && zu > -8. && zu < 27.85 && zn < 4.) discard; }
+    if (trWew(trUV(w)) < -.12) discard;                                                                              // murawa boiska treningowego (tools/trening.py)
     vec2 p = vec2(w.x, -w.z), a = abs(p); vec3 d = texture2D(tDaleko, clamp(p / 1400. + .5, 0., 1.)).rgb; float kr = smoothstep(590., 700., max(a.x, a.y)); d = mix(d, vec3(.075, .082, .058) * (.8 + .4 * szum(p * .01)), kr);
     vec3 b = texture2D(tBlisko, clamp(p / 240. + .5, 0., 1.)).rgb; alb = mix(b, d, smoothstep(108., 119., max(a.x, a.y))) * .72;
     alb.b = min(alb.b, .5 * (alb.r + alb.g) * 1.04); alb = mix(vec3(dot(alb, vec3(.33))), alb, .62);
@@ -30,7 +31,7 @@ export async function wczytajOtoczenie(maxAniso: number) {
     vec3 tr = mix(vec3(.075, .115, .032), vec3(.15, .15, .06), szum(p * .35)) * (.6 + .8 * szum(p * 5.)) * (.75 + .5 * szum(p * 21.));
     alb = mix(alb, pl, mk.r); alb = mix(alb, tr, mk.b); alb = mix(alb, asf, mk.g);`,
     po: 'float sod = 0.; for (int i = 0; i < 17; i++) { vec2 v = w.xz - uLampy[i]; sod += 1. / (1. + dot(v, v) * .012 + pow(dot(v, v), 2.) * .00001); } e += alb * vec3(1., .52, .16) * uNoc * sod * 1.5;' });
-  const o0 = gm.onBeforeCompile; gm.onBeforeCompile = (s, r) => { o0.call(gm, s, r); s.uniforms.tDaleko = tDaleko; s.uniforms.tBlisko = { value: blisko }; s.uniforms.tMaska = { value: maska }; s.fragmentShader = s.fragmentShader.replace('varying vec3 vSwiat;', 'uniform vec2 uLampy[17]; uniform sampler2D tDaleko, tBlisko, tMaska; varying vec3 vSwiat;'); };
+  const o0 = gm.onBeforeCompile; gm.onBeforeCompile = (s, r) => { o0.call(gm, s, r); s.uniforms.tDaleko = tDaleko; s.uniforms.tBlisko = { value: blisko }; s.uniforms.tMaska = { value: maska }; s.fragmentShader = s.fragmentShader.replace('varying vec3 vSwiat;', `uniform vec2 uLampy[17]; uniform sampler2D tDaleko, tBlisko, tMaska; ${TRENING} varying vec3 vSwiat;`); };
   // otwór dokładnie pod murawą (88 x 128 m), osobno pas bliski i daleki: 2 cm różnicy pod płytą i trójkąty 8 km dawały z lotu pojedyncze klatki z kostką zamiast trawy
   const rama = (X: number, Y: number, x: number, y: number) => { const p = (a: number, b: number) => [[-a, -b], [a, -b], [a, b], [-a, b]].map((q) => new THREE.Vector2(...q)), s = new THREE.Shape(p(X, Y)); s.holes.push(new THREE.Path(p(x, y))); return new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2); };
   const grunt = siatka(mergeGeometries([rama(300, 300, 44, 64), rama(4000, 4000, 300, 300)])!, gm, false); grunt.position.y = -.02; G.add(grunt);

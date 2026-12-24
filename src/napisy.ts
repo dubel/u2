@@ -110,6 +110,24 @@ export function szyldyKas() {
   const [c, g] = plotno(512, 9 * 168); g.textAlign = 'center'; g.textBaseline = 'middle';
   for (let i = 0; i < 9; i++) { g.fillStyle = '#a9c9ac'; g.fillRect(0, i * 168, 512, 168); g.fillStyle = '#1b2a22'; g.font = `600 112px ${FONT}`; g.fillText(`KASA ${i + 1}`, 256, i * 168 + 90, 470); } return tex(c);
 }
+/** znak na bandach boiska treningowego: gwiazdka, herb w kole i „ŁKS Łódź” (kształty liter odrysowane ze zdjęcia, bez czcionki); liczy się tylko alfa.
+ *  Jednostka: 1/100 wysokości wersalika; pole 6,2 x 1,55 m, znak 836 jednostek = 6 m */
+export function bandaTreningowa() {
+  const [c, g] = plotno(2048, 512), J = 6 / 836, S = 2048 / 6.2 * J; g.setTransform(S, 0, 0, S, 0, 0); g.fillStyle = g.strokeStyle = '#fff'; const cy = 118;
+  g.beginPath(); g.arc(75, cy, 75, 0, 7); g.fill(); g.globalCompositeOperation = 'destination-out'; znakHerbu(g, 75, cy, 134, '#000'); g.globalCompositeOperation = 'source-over';
+  g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 5.6 : 14; g.lineTo(75 + r * Math.cos(a), cy - 98 + r * Math.sin(a)); } g.fill();
+  const L = (x: number, d: (p: Path2D) => void) => { const p = new Path2D(); d(p); g.save(); g.translate(x, cy + 50); g.scale(1, -1); g.fill(p); g.restore(); };                    // y w górę od linii pisma
+  const w = (p: Path2D, ...q: number[]) => { p.moveTo(q[0], q[1]); for (let i = 2; i < q.length; i += 2) p.lineTo(q[i], q[i + 1]); p.closePath(); };
+  const l = (p: Path2D) => { w(p, 12, 0, 70, 0, 70, 21, 35, 21, 35, 100, 12, 100); }, kreska = (p: Path2D) => w(p, 0, 30, 0, 50, 56, 74, 56, 54), akut = (p: Path2D, x: number) => w(p, x - 12, 85, x + 9, 85, x + 27, 106, x + 2, 106);
+  const linia = (x: number, d: string, gr: number) => { g.save(); g.translate(x, cy + 50); g.scale(1, -1); g.lineWidth = gr; g.stroke(new Path2D(d)); g.restore(); };
+  for (const x of [196, 492]) { L(x, l); L(x, kreska); }
+  L(280, (p) => w(p, 0, 0, 23, 0, 23, 27, 33, 38, 57, 0, 84, 0, 48, 55, 82, 100, 55, 100, 23, 58, 23, 100, 0, 100));
+  linia(372, 'M67 75C61 86 51 90.500 40 90.500C24 90.500 15 82 15 72C15 58 29 55 41 52C56 48.500 67 43 67 29C67 16 55 9.500 40 9.500C25 9.500 14 17 8 29', 22);
+  linia(590, 'M50 38A28.500 28.500 0 1 0 -7 38A28.500 28.500 0 1 0 50 38', 22); L(590, (p) => akut(p, 20));
+  linia(680, 'M50 38A28.500 28.500 0 1 0 -7 38A28.500 28.500 0 1 0 50 38', 22); L(680, (p) => w(p, 41, 0, 63, 0, 63, 106, 41, 106));
+  L(754, (p) => { w(p, 0, 0, 62, 0, 62, 20, 30, 20, 62, 60, 62, 76, 2, 76, 2, 56, 32, 56, 0, 16); }); L(754, (p) => akut(p, 30));
+  return tex(c);
+}
 /** bandy LED: przewijany pas w barwach klubu (bez reklam) */
 export function bandy() {
   const [c, g] = plotno(2048, 64); const t = ['ŁKS ŁÓDŹ', 'STADION KRÓLA', 'RODOWICI ŁODZIANIE', 'OD 1908']; const w = 2048 / 4;
