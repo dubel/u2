@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Miejsca } from './krzesla';
 import { los, zajete } from './kibice';
-import { wczytaj } from './tekstury';
+import { TELEFON, wczytaj } from './tekstury';
 import { RACE, U } from './stadion';
 import { Dym, MAKS, type Zrodlo } from './dym';
 /** Oprawa z meczu otwarcia (22.04.2022, wzór: zdjęcie z trybuny północnej): kartoniada biel-czerwień-biel na wschodzie, południu
@@ -25,7 +25,7 @@ function rece(m: Miejsca, ile: number, co: number, r0: number, r1: number, f: (n
   return z;
 }
 const bialy = (m: Miejsca, i: number) => (m.dane[i * 4 + 1] === 6 && m.dane[i * 4 + 2] >= 5 && los(i * 29 + 5) < .9 ? 0 : -1), brak = () => -1;
-export const WARIANTY: Record<Wariant, Opis> = {
+const WSZYSTKIE: Record<Wariant, Opis> = {
   otwarcie: { nazwa: 'Otwarcie 2022: kartoniada', pora: 'noc', karton, plachta: 'assets/sektorowka.webp' },
   // dwie odsłony jednej oprawy ze zdjęć: najpierw sektorówka i biel, potem dym
   meczy: { nazwa: '„Męczy nas piłka”', pora: 'dzien', karton: bialy, plachta: 'assets/oprawa_pilka.webp', transparent: 'assets/transparent_meczy.webp' },
@@ -33,6 +33,8 @@ export const WARIANTY: Record<Wariant, Opis> = {
   race: { nazwa: 'Racowisko nocą', pora: 'noc', karton: brak, zrodla: (m) => rece(m, 80, 1.9, 3, 20, (n) => ({ start: los(n * 3) * 4, czas: 60 + los(n * 5) * 20, dym: 12 + los(n * 9) * 7, cieplo: 11, barwnik: 0, blask: 5 })) },
   barwy: { nazwa: 'Dymy w barwach i stroboskopy', pora: 'noc', karton: brak, zrodla: (m) => rece(m, 64, 1.9, 2, 18, (n, x) => { const s = n % 5 === 0; return { start: los(n * 3) * 6, czas: 45 + los(n * 5) * 20, dym: s ? 2 : 22, cieplo: s ? 4 : 8, barwnik: s ? 0 : Math.abs(((x + 64) % 21.4) - 10.7) < 5.35 ? 1 : 0, blask: s ? -5 : 0 }; }) }
 };
+/** Na telefonie tylko oprawy bez dymu i rac: symulacja dymu przekracza na iPhonie pamięć karty i Safari w kółko wczytuje stronę od nowa. */
+export const WARIANTY = (TELEFON ? Object.fromEntries(Object.entries(WSZYSTKIE).filter(([, o]) => !o.zrodla)) : WSZYSTKIE) as Record<Wariant, Opis>;
 export class Oprawa {
   readonly grupa = new THREE.Group(); gotowe = false; private cel = 0; wariant: Wariant = 'otwarcie'; dym: Dym | null = null; private zrodla: Zrodlo[] = []; private m!: Miejsca; private tekstury = new Map<string, THREE.Texture>();
   private kart!: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>; private pl!: THREE.Mesh; private tr!: THREE.Mesh; private ogien!: THREE.Points;

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-/** telefon albo tablet: mniejsze tekstury i mniejszy obraz dymu, bo Safari na iOS zabija kartę po przekroczeniu limitu pamięci */
+/** telefon albo tablet: mniejsze tekstury i oprawy bez dymu, bo Safari na iOS zabija kartę po przekroczeniu limitu pamięci */
 export const TELEFON = matchMedia('(pointer: coarse)').matches;
 /** Wczytuje teksturę; na telefonie najdłuższy bok zmniejsza do `bok` pikseli, a płótno zwalnia po wysłaniu do GPU. */
 export async function wczytaj(url: string, bok = 4096, srgb = true, aniso = 8) {

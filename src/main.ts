@@ -95,11 +95,12 @@ async function start() {
   const ray = new THREE.Raycaster(); let dol = [0, 0, 0]; canvas.addEventListener('pointerdown', (e) => { dol = [e.clientX, e.clientY, performance.now()]; });
   canvas.addEventListener('pointerup', (e) => { if (Math.hypot(e.clientX - dol[0], e.clientY - dol[1]) > 5 || performance.now() - dol[2] > 350) return; ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera); const i = krzesla.traf(ray, pelny ? [stadion.etapW, stadion.etapN] : [stadion.etapW]); if (i >= 0) usiadz(i); });
 
-  rozmiar(); postep(.75, 'Zapalam światła'); await new Promise((r) => setTimeout(r)); const s0 = JSON.parse(sessionStorage.getItem('sk-stan') ?? 'null') as { pora: Pora; kibice: boolean; oprawa: string; pelny: boolean; kam: ReturnType<Kamera['stan']> } | null, p0 = s0?.pora || (Q.get('pora') as Pora) || 'dzien'; pora(p0);
+  rozmiar(); postep(.75, 'Zapalam światła'); await new Promise((r) => setTimeout(r)); const s0 = JSON.parse(sessionStorage.getItem('sk-stan') ?? 'null') as { pora: Pora; kibice: boolean; oprawa: boolean; pelny: boolean; kam: ReturnType<Kamera['stan']> } | null, p0 = s0?.pora || (Q.get('pora') as Pora) || 'dzien'; pora(p0);
   // shadery pod ten sam cel co w klatce: inny cel to inny program i druga, blokująca kompilacja
   renderer.setRenderTarget(postfx.sceneTarget); const shadery = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await shadery; postep(1, 'Gotowe'); przyciski(); $('#panel').hidden = false; if (Q.has('czysto')) document.body.classList.add('czysto');
-  if (s0?.kibice ?? Q.has('kibice')) await tlum(true); { const w = s0 ? s0.oprawa : Q.get('oprawa'); if (w !== null && w !== '-') await zOprawy(true, w in WARIANTY ? (w as Wariant) : 'otwarcie'); } if (s0 ? !s0.pelny : Q.get('etap') === '2015') etap(false); if (s0) kam.przywroc(s0.kam);
-  sessionStorage.removeItem('sk-stan'); zapisz = () => ({ pora: swiatlo.pora, kibice: kibice.mesh.visible, oprawa: zOprawa ? oprawa.wariant : '-', pelny, kam: kam.stan() });
+  if (s0?.kibice ?? Q.has('kibice')) await tlum(true); { const w = Q.get('oprawa'); if (!s0 && w !== null) await zOprawy(true, w in WARIANTY ? (w as Wariant) : 'otwarcie'); } if (s0 ? !s0.pelny : Q.get('etap') === '2015') etap(false); if (s0) kam.przywroc(s0.kam);
+  if (s0?.oprawa) podpowiedz('Przeglądarce zabrakło pamięci graficznej, oprawa została wyłączona.', 7000);   // przywrócona oprawa mogłaby od razu zabić kontekst drugi raz
+  sessionStorage.removeItem('sk-stan'); zapisz = () => ({ pora: swiatlo.pora, kibice: kibice.mesh.visible, oprawa: zOprawa, pelny, kam: kam.stan() });
   let t0 = performance.now(), zegar = 0; const stop = Q.has('stop');
   function klatka(t: number) {
     requestAnimationFrame(klatka); const raw = t - t0; t0 = t; const dt = Math.min(raw, 100) / 1000; zegar += dt; if (!stalaSkala && !stop && jakosc.frame(raw)) rozmiar();
