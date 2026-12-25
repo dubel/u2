@@ -8,7 +8,7 @@ export interface Opisy { lampy: [number, number][]; sektory: string[]; tablice: 
 
 /** wspólne uniformy materiałów: kierunek słońca (prześwit membrany), noc, pokaz świateł, wysokość budowy (etap 2022) */
 /** tSwiatla: światło latarni na gruncie (tools/ulice.py, 1 px = 1 m), uTeren: jego prostokąt (x0, y0, szer., wys.) */
-export const U = { tSwiatla: { value: null as THREE.Texture | null }, uTeren: { value: new THREE.Vector4(0, 0, 1, 1) }, uSun: { value: new THREE.Vector3() }, uSunColor: { value: new THREE.Color() }, uNoc: { value: 0 }, uCzas: { value: 0 }, uPokaz: { value: 0 }, uBudowa: { value: 100 }, tBeton: { value: null as THREE.Texture | null }, tTrawa: { value: null as THREE.Texture | null }, };
+export const U = { uRace: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uRaceKol: { value: new THREE.Color() }, uRaceI: { value: 0 }, tSwiatla: { value: null as THREE.Texture | null }, uTeren: { value: new THREE.Vector4(0, 0, 1, 1) }, uSun: { value: new THREE.Vector3() }, uSunColor: { value: new THREE.Color() }, uNoc: { value: 0 }, uCzas: { value: 0 }, uPokaz: { value: 0 }, uBudowa: { value: 100 }, tBeton: { value: null as THREE.Texture | null }, tTrawa: { value: null as THREE.Texture | null }, };
 
 type Opis = THREE.MeshStandardMaterialParameters & { wzor?: string; po?: string };
 /** materiały, których wzór czyta współrzędne UV (uvM, przeważnie w metrach) */
@@ -126,6 +126,9 @@ function MEM() {   // prześwit słońca, poświata wnętrza nocą, pokaz świat
     e += alb * uNoc * mix(vec3(.010, .012, .016), vec3(.20, .20, .195), spod) * (.8 + .4 * smoothstep(1., 9., uvM.y));
     e += vec3(1., .06, .10) * uPokaz * fala(w) * mix(1.1, .7, spod);`;
 }
+/** blask rac na otoczeniu: sześć zbiorczych świateł (src/oprawa.ts), natężenie w składowej w */
+export const RACE = /* glsl */`uniform vec4 uRace[6]; uniform vec3 uRaceKol; uniform float uRaceI;
+  vec3 race(vec3 w, vec3 n) { if (uRaceI < .5) return vec3(0.); float s = 0.; for (int i = 0; i < 6; i++) { vec3 l = uRace[i].xyz - w; float r2 = dot(l, l); s += uRace[i].w * (max(dot(n, l) / sqrt(r2 + .01), 0.) * .8 + .2) / (r2 + 9.); } return uRaceKol * s * 4.2; }`;
 const WSPOLNE = /* glsl */`
   varying vec3 vSwiat; varying vec3 vNorm; varying vec2 vUvM; varying float vAo;
   uniform vec3 uSun, uSunColor; uniform float uNoc, uCzas, uPokaz, uBudowa; uniform sampler2D tBeton;
@@ -197,13 +200,14 @@ export function latka(m: THREE.MeshStandardMaterial, o: { wzor?: string; po?: st
         vAo = 1.;
       #endif
       }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${WSPOLNE}${o.lampy ? LAMPY : ''}${o.ulica ? ULICA : ''}${o.trening ? TRENING + TRENING_CIEN : ''}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${WSPOLNE}${o.lampy ? LAMPY + RACE : ''}${o.ulica ? ULICA : ''}${o.trening ? TRENING + TRENING_CIEN : ''}`)
       .replace('#include <color_fragment>', `
         ${o.budowa ? 'if (vSwiat.y > uBudowa + 1.2 * szum(vSwiat.xz * .6)) discard;' : ''}
         { vec3 alb = diffuseColor.rgb; vec3 w = vSwiat; vec3 n = normalize(vNorm); vec2 uvM = vUvM; ${o.wzor ?? ''} diffuseColor.rgb = alb; }`)
       .replace('#include <emissivemap_fragment>', `
         { vec3 e = vec3(0.); vec3 alb = diffuseColor.rgb; vec3 w = vSwiat; vec3 n = normalize(vNorm); vec2 uvM = vUvM; ${o.po ?? ''}
           ${o.lampy ? 'if (uNoc > 0.) e += alb * lampy(w, gl_FrontFacing ? n : -n) * niecka(w, gl_FrontFacing ? n : -n) * uNoc * clamp(.35 + vAo * 1.6, 0., 1.);' : ''}
+          ${o.lampy ? 'if (uRaceI > .5 && w.z > 0.) e += alb * race(w, gl_FrontFacing ? n : -n) * clamp(.35 + vAo, 0., 1.);' : ''}
           ${o.ulica ? 'e += alb * ulica(w, gl_FrontFacing ? n : -n) * clamp(.3 + vAo, 0., 1.);' : ''}
           ${o.trening ? 'if (uNoc > 0.) e += alb * trLampy(w, gl_FrontFacing ? n : -n) * uNoc * clamp(.35 + vAo, 0., 1.) * 1.0;' : ''}
           ${o.budowa ? 'e += vec3(1., .10, .08) * 3. * smoothstep(1.1, 0., abs(uBudowa - w.y)) * step(uBudowa, 40.);' : ''} totalEmissiveRadiance += e; }`)

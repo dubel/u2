@@ -1,5 +1,12 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
+import type { Dym } from './dym';
+
+/** Dym w mniejszej rozdzielczości: cztery sąsiednie piksele ważone zgodnością głębi, żeby krawędzie sceny zostały ostre. */
+const DYM_ODCZYT = /* glsl */ `
+        uniform sampler2D dym; uniform vec2 dymPx; uniform float dymJest;
+        float odlG(vec2 u) { return 1.0 / max(1.0 - texture2D(depth, u).r, 1e-6); }
+        vec4 dymTu(vec2 uv) { vec2 f = uv / dymPx - 0.5, b = floor(f); f -= b; float g = odlG(uv), sw = 1e-5; vec4 s = vec4(0.0, 0.0, 0.0, 1e-5); for (int i = 0; i < 4; i++) { vec2 o = vec2(i & 1, i >> 1), u = (b + o + 0.5) * dymPx; float w = mix(1.0 - f.x, f.x, o.x) * mix(1.0 - f.y, f.y, o.y) / (0.02 + abs(odlG(u) - g) / g); s += texture2D(dym, u) * w; sw += w; } return s / sw; }`;
 
 /**
  * Post w dwóch krokach (wzór: winter/gi-baker i Nocturne, gamedev-kb/lessons/threejs.md):
@@ -42,6 +49,8 @@ export class PostFX {
   bloom = 0.0;
   /** Amplituda ziarna po sRGB. */
   grain = 0.025;
+  /** Dym z oprawy; null, gdy go nie ma. */
+  dym: Dym | null = null;
 
   private readonly scene: THREE.WebGLRenderTarget;
   private readonly levels: THREE.WebGLRenderTarget[] = [];
@@ -60,16 +69,17 @@ export class PostFX {
     for (let i = 0; i < BLOOM_LEVELS; i++) this.levels.push(hdrTarget(1, 1));
 
     this.down = new THREE.ShaderMaterial({
-      uniforms: { src: { value: null }, texel: { value: new THREE.Vector2() }, select: { value: 0 } },
+      uniforms: { src: { value: null }, texel: { value: new THREE.Vector2() }, select: { value: 0 }, dym: { value: null }, dymJest: { value: 0 } },
       vertexShader: quadVertex,
       fragmentShader: /* glsl */ `
-        uniform sampler2D src; uniform vec2 texel; uniform float select; varying vec2 vUv;
+        uniform sampler2D src, dym; uniform vec2 texel; uniform float select, dymJest; varying vec2 vUv;
         ${NAN_GUARD}
         void main() {
           // 4 próbki dwuliniowe = filtr pudełkowy 4×4 texele źródła
           vec3 v = texture2D(src, vUv + texel * vec2(-1.0, -1.0)).rgb + texture2D(src, vUv + texel * vec2(1.0, -1.0)).rgb
                  + texture2D(src, vUv + texel * vec2(-1.0, 1.0)).rgb + texture2D(src, vUv + texel * vec2(1.0, 1.0)).rgb;
           v = finite(v * 0.25);
+          if (dymJest > 0.5) { vec4 s = texture2D(dym, vUv); v = v * s.a + s.rgb; }
           if (select > 0.5) {
             // Selekcja świateł z kompresją szczytu: tylko to, co jaśniejsze od bieli, i bez przepalania piramidy
             float peak = max(max(v.r, v.g), v.b);
@@ -85,7 +95,7 @@ export class PostFX {
       uniforms: {
         color: { value: null }, depth: { value: null },
         bloomTex: { value: this.levels.map((t) => t.texture) }, bloomTexel: { value: [] as THREE.Vector2[] },
-        bloom: { value: 0 },
+        bloom: { value: 0 }, dym: { value: null }, dymPx: { value: new THREE.Vector2() }, dymJest: { value: 0 },
         invProjection: { value: new THREE.Matrix4() }, cameraWorld: { value: new THREE.Matrix4() },
         eye: { value: new THREE.Vector3() },
         haze: { value: 0 }, beamCount: { value: 0 },
@@ -108,6 +118,7 @@ export class PostFX {
         uniform vec2 beamCone[BEAMS];   // cos kąta zewnętrznego, wewnętrznego
         varying vec2 vUv;
         ${NAN_GUARD}
+        ${DYM_ODCZYT}
 
         float hash(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 
@@ -141,6 +152,7 @@ export class PostFX {
 
         void main() {
           vec3 c = texture2D(color, vUv).rgb;
+          if (dymJest > 0.5) { vec4 s = dymTu(vUv); c = c * s.a + s.rgb; }
           if (haze > 0.0) {
             float d = texture2D(depth, vUv).r;
             vec4 v = invProjection * vec4(vUv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
@@ -190,11 +202,13 @@ export class PostFX {
     return this.scene;
   }
 
-  render() {
-    const r = this.renderer;
+  render(dt = 0) {
+    const r = this.renderer, dym = this.dym?.widoczny ? this.dym : null;
+    this.scene.resolveDepthBuffer = this.beams.length > 0 || !!dym;
     r.setRenderTarget(this.scene);
     r.render(this.world, this.camera);
 
+    if (dym) dym.rysuj(r, this.camera, this.scene.depthTexture!, this.scene.width, this.scene.height, dt);
     const bloomOn = this.bloom > 0;
     if (bloomOn) {
       let src: THREE.WebGLRenderTarget = this.scene;
@@ -203,6 +217,8 @@ export class PostFX {
         u.src.value = src.texture;
         u.texel.value.set(1 / src.width, 1 / src.height);
         u.select.value = i === 0 ? 1 : 0;
+        u.dymJest.value = i === 0 && dym ? 1 : 0;
+        u.dym.value = dym?.tekstura.value ?? null;
         r.setRenderTarget(dst);
         this.downQuad.render(r);
         src = dst;
@@ -213,6 +229,9 @@ export class PostFX {
     u.color.value = this.scene.texture;
     u.depth.value = this.scene.depthTexture;
     u.bloom.value = this.bloom;
+    u.dymJest.value = dym ? 1 : 0;
+    u.dym.value = dym?.tekstura.value ?? null;
+    if (dym) u.dymPx.value.set(1 / dym.tekstura.value!.image.width, 1 / dym.tekstura.value!.image.height);
     u.haze.value = this.beams.length ? this.haze : 0;
     u.beamCount.value = this.beams.length;
     this.beams.forEach((b, i) => {
