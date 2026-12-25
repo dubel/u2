@@ -110,6 +110,10 @@ Punkt odniesienia 51.758950825 N, 19.426292 E; oś boiska obrócona o 130,88° o
 | Budynek dworca, pawilon przy al. Unii 2, mur oporowy, wiaty | | OpenStreetMap, zdjęcia, Street View | obrys dobra, wysokości i podział okien szacunek |
 | Pociągi na torach | trzy składy | | **przyjęte** |
 | Latarnie uliczne, zasięg i barwa światła | 130 sztuk, światło sodowe | barwa: zdjęcie nocne z drona | barwa dobra, **rozstaw przyjęty** |
+| Oświetlenie parkingów | białe maszty | zdjęcie nocne z drona | barwa dobra, natężenie dobrane do zdjęcia |
+| Oprawy pod okapem dworca | rozstaw 5,2 x 4,6 m | brak źródła | **zmyślone**, tak samo punkty światła przy pawilonie |
+| Niweleta torów i najazdów przy wiaduktach | interpolacja między odcinkami ponad 17 m od pomostów | numeryczny model terenu GUGiK (bez pomostów) | przybliżona, bez pomiaru na samych wiaduktach |
+| Barwa murawy nocą | R/G ok. 0,8, B/G ok. 0,5 | zdjęcia własne z trybun | dobra, zależna od balansu bieli telefonu |
 | Maszty na parkingu P1 | osiem, 12 m | zdjęcia | istnienie dobra, **rozstaw i wysokość przybliżone** |
 | Nocny dach z góry | prawie czarny, jasny tylko od spodu | zdjęcie nocne z drona | wysoka |
 | Miasto w tle | 6868 brył do 6,5 km, latarnie arterii | OpenStreetMap | położenie dobra, brak wysokości zastąpiony typową; **okna i latarnie osiedlowe umowne** |

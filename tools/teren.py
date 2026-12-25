@@ -31,14 +31,16 @@ def _dyfuzja(znane, w, n):
     v = np.where(znane, w, w[znane].mean()); 
     for _ in range(n): q = np.pad(v, 1, mode="edge"); s = (q[:-2, 1:-1] + q[2:, 1:-1] + q[1:-1, :-2] + q[1:-1, 2:]) / 4; v = np.where(znane, w, s)
     return v
-_g = _H.copy(); _m = (_tory & ~_most).astype("f8"); _a, _b = _g * _m, _m.copy()
+_pewne = _odl(_most, 5) > 3.5      # model terenu nie ma pomostów: węzły przy przyczółkach mają już wysokość dołu, więc nie mówią nic o torach
+_g = _H.copy(); _m = (_tory & _pewne).astype("f8"); _a, _b = _g * _m, _m.copy()
 for _ in range(10): _a, _b = ((lambda q: (q[:-2, 1:-1] + q[2:, 1:-1] + q[1:-1, :-2] + q[1:-1, 2:] + 2 * q[1:-1, 1:-1]) / 6)(np.pad(a, 1, mode="edge")) for a in (_a, _b))
 _gl = np.where(_b > 1e-3, _a / np.maximum(_b, 1e-3), 0)
 _zach = _maska(lambda d, px, s: d.polygon([px(p) for p in _przed + przesun(_kr1, 40)[::-1]], fill=255)); _tory &= ~_zach
 _brzeg = np.minimum.reduce([np.arange(NX)[None, :] * np.ones((NY, 1)), (NX - 1 - np.arange(NX))[None, :] * np.ones((NY, 1)), np.arange(NY)[:, None] * np.ones((1, NX)), (NY - 1 - np.arange(NY))[:, None] * np.ones((1, NX))]); _kr = np.clip(_brzeg / 12, 0, 1); _kr = _kr * _kr * (3 - 2 * _kr)
-TOR = _dyfuzja(_tory & ~_most, _gl, 4000) * _kr                      # niweleta torów, ciągła także nad wiaduktami
+TOR = _dyfuzja(_tory & _pewne, _gl, 4000) * _kr                      # niweleta torów, ciągła także nad wiaduktami
 _w = np.clip(_odl(_maska(lambda d, px, s: d.polygon([px(p) for p in PLASKO], fill=255)), 4) / 3, 0, 1)
-Z = np.where(_tory & ~_most, TOR, _H * _w * _kr); Z[np.abs(Z) < .005] = 0
+_dol = _maska(lambda d, px, s: [d.line([px(p) for p in g], fill=255, width=round((48 if "Bandurskiego" in t.get("name", "") else 15) * s)) for _, t, g in ULICE if "Bandurskiego" in t.get("name", "") or t.get("highway") in ("cycleway", "footway", "path")]) & ~_pewne & (_H < TOR - 1.2)      # jezdnia, chodniki i droga rowerowa pod wiaduktami: nasyp torów ich nie zasypuje
+Z = np.where(_tory & ~_most & ~_dol, TOR, _H * _w * _kr); Z[np.abs(Z) < .005] = 0
 def _probka(S, x, y):
     u, v = (x - X0) / KROK, (y - Y0) / KROK
     if not (0 <= u < NX - 1 and 0 <= v < NY - 1): return 0.
@@ -53,5 +55,13 @@ def w_wielokacie(p, w):
     for (x0, y0), (x1, y1) in zip(w, w[1:] + w[:1]):
         if (y0 > p[1]) != (y1 > p[1]) and p[0] < (x1 - x0) * (p[1] - y0) / (y1 - y0) + x0: s = not s
     return s
+# najazdy: przy przyczółkach wiaduktu al. Unii teren dochodzi do niwelety pomostu, dalej (do 25 m) wraca do pomiaru
+for _a, _b in (((21.4, -342.9), (3.8, -337.4)), ((-41.7, -346.4), (-45.1, -357.7)), ((-36.9, -506.3), (-53.9, -495.8))):
+    for _j in range(NY):
+        for _i in range(NX):
+            _x, _y = X0 + _i * KROK, Y0 + _j * KROK; _t = min(1, max(0, ((_x - _a[0]) * (_b[0] - _a[0]) + (_y - _a[1]) * (_b[1] - _a[1])) / math.dist(_a, _b) ** 2)); _r = math.dist((_x, _y), (_a[0] + (_b[0] - _a[0]) * _t, _a[1] + (_b[1] - _a[1]) * _t))
+            if _r > 25 or _tory[_j, _i]: continue
+            if w_wielokacie((_x, _y), M_UNII): Z[_j, _i] = zmost(_y) - .2 if _r < 5.5 else Z[_j, _i]
+            else: _k = min(1, max(0, (_r - 7) / 18)); _k = _k * _k * (3 - 2 * _k); Z[_j, _i] = zmost(_y) * (1 - _k) + Z[_j, _i] * _k
 def zunii(x, y): return zmost(y) if w_wielokacie((x, y), M_UNII) else z(x, y)
 def zapisz(plik): open(plik, "wb").write(np.array([X0, Y0, KROK, NX, NY, 0], "<i2").tobytes() + np.round(Z * 100).astype("<i2").tobytes())
