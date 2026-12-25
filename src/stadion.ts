@@ -268,7 +268,7 @@ function murawa() {
     vec3 oko = normalize(cameraPosition - w); float kier = dot(normalize(oko.xz + 1e-4), vec2(1., 0.)) * .5 + .75;
     vec3 g = mix(vec3(.052, .128, .020), vec3(.082, .150, .026), szum(p / 7.)); g *= .86 + .28 * szum(p / 19. + 4.);
     if (gra) g *= 1. + .20 * pas * kier; g = mix(mix(vec3(.045, .125, .038), vec3(.056, .142, .042), szum(p * 2.)), g, gra_);
-    g *= mix(vec3(1.10, 1.17, .86), vec3(1.42, 1.52, .80), uNoc);     // soczysta zieleń; nocą jaskrawsza, jak pod jupiterami
+    g *= mix(vec3(1.36, 1.17, 1.35), vec3(2.20, 1.74, 1.95), uNoc);     // soczysta zieleń; nocą jaskrawsza, jak pod jupiterami; proporcje barw zmierzone na zdjęciach z trybun (R/G 0,8, B/G 0,5)
     alb = g * mix(mix(1., lum, .35), lum, gra_); alb = mix(alb, vec3(.80), linie(p) * .93);` });
   const o = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { o.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('varying vec3 vSwiat;', `uniform sampler2D tTrawa; varying vec3 vSwiat;`).replace('void main() {', `${LINIE}\nvoid main() {`); };
   return m;

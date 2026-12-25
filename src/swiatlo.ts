@@ -62,7 +62,7 @@ export class Swiatlo {
     const s = this.slonce; s.castShadow = true; s.shadow.mapSize.setScalar(TELEFON ? 3072 : 4096); s.shadow.bias = -0.0004; s.shadow.normalBias = 0.12; s.shadow.autoUpdate = false;
     Object.assign(s.shadow.camera, { left: -135, right: 135, top: 135, bottom: -135, near: 10, far: 620 }); scene.add(s, s.target);
     for (const [x, z] of [[43, -34], [43, 34], [-38.5, -34], [-38.5, 34]]) {
-      const l = new THREE.SpotLight(0xf2f6ff, 0, 0, 1.13, 0.75, 2); l.position.set(x, 26.6, z); l.target.position.set(-x * 0.42, 0, z * 0.62);
+      const l = new THREE.SpotLight(0xf2f6ff, 0, 0, 1.13, 0.95, 2); l.position.set(x, 26.6, z); l.target.position.set(-x * 0.62, 0, z * 0.86);
       l.castShadow = true; l.shadow.mapSize.setScalar(TELEFON ? 1536 : 2048); l.shadow.bias = -0.0006; l.shadow.normalBias = 0.08; l.shadow.camera.near = 1.5; l.shadow.camera.far = 170; l.shadow.autoUpdate = false; l.visible = false;
       this.reflektory.push(l); scene.add(l, l.target);
     }
@@ -74,7 +74,7 @@ export class Swiatlo {
     q.sun.value.copy(u.slonce); for (const [k, v] of [['zenit', u.zenit], ['horyzont', u.horyzont], ['przy', u.przySloncu], ['jasna', u.chmuraJasna], ['cien', u.chmuraCien]] as const) q[k].value.setHex(v);
     q.chmury.value = u.chmury; q.gwiazdy.value = u.gwiazdy; q.moc.value = u.niebo;
     this.slonce.color.setHex(u.barwa); this.slonce.intensity = u.moc; this.slonce.position.copy(u.slonce).multiplyScalar(300); this.slonce.castShadow = !noc;
-    this.reflektory.forEach((l) => { l.visible = noc; l.intensity = noc ? 5600 : 0; });
+    this.reflektory.forEach((l) => { l.visible = noc; l.intensity = noc ? 7400 : 0; });
     // mapy cieni nieużywanej pory (ok. 128 MB) zwolnione; odswiezCienie() na końcu tworzy potrzebne od nowa
     for (const l of noc ? [this.slonce] : this.reflektory) { l.shadow.map?.dispose(); l.shadow.map = null; }
     this.odbicie.intensity = noc ? 1.15 : p === 'dzien' ? 1.7 : 1.3; this.odbicie.groundColor.setHex(noc ? 0x7d8a68 : 0xb5ab96);   // odbite od płyty, zeszklone przez membranę
