@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Miejsca } from './krzesla';
 import { los, zajete } from './kibice';
+import { wczytaj } from './tekstury';
 import { RACE, U } from './stadion';
 import { Dym, MAKS, type Zrodlo } from './dym';
 /** Oprawa z meczu otwarcia (22.04.2022, wzór: zdjęcie z trybuny północnej): kartoniada biel-czerwień-biel na wschodzie, południu
@@ -33,7 +34,7 @@ export const WARIANTY: Record<Wariant, Opis> = {
   barwy: { nazwa: 'Dymy w barwach i stroboskopy', pora: 'noc', karton: brak, zrodla: (m) => rece(m, 64, 1.9, 2, 18, (n, x) => { const s = n % 5 === 0; return { start: los(n * 3) * 6, czas: 45 + los(n * 5) * 20, dym: s ? 2 : 22, cieplo: s ? 4 : 8, barwnik: s ? 0 : Math.abs(((x + 64) % 21.4) - 10.7) < 5.35 ? 1 : 0, blask: s ? -5 : 0 }; }) }
 };
 export class Oprawa {
-  readonly grupa = new THREE.Group(); gotowe = false; private cel = 0; wariant: Wariant = 'otwarcie'; dym: Dym | null = null; private zrodla: Zrodlo[] = []; private m!: Miejsca; private tl = new THREE.TextureLoader(); private tekstury = new Map<string, THREE.Texture>();
+  readonly grupa = new THREE.Group(); gotowe = false; private cel = 0; wariant: Wariant = 'otwarcie'; dym: Dym | null = null; private zrodla: Zrodlo[] = []; private m!: Miejsca; private tekstury = new Map<string, THREE.Texture>();
   private kart!: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>; private pl!: THREE.Mesh; private tr!: THREE.Mesh; private ogien!: THREE.Points;
   private u = { uTime: { value: 0 }, uJest: { value: 0 }, uSwiatlo: { value: new THREE.Color(1, 1, 1) }, tP: { value: null as THREE.Texture | null }, tT: { value: null as THREE.Texture | null }, uPx: { value: 900 }, uRace: U.uRace, uRaceKol: U.uRaceKol, uRaceI: U.uRaceI };
   constructor() { this.grupa.visible = false; }
@@ -69,7 +70,7 @@ export class Oprawa {
         vec3 c = vM.x > 0. ? vec3(1., .55, .36) * rd * 420. + vec3(1., .05, .04) * og * 60. + vec3(1., .5, .2) * isk * 3. : vec3(.9, .95, 1.) * (rd * 90. + og * 12.); c *= abs(vM.x) * smoothstep(1., .75, length(gl_PointCoord * 2. - 1.)); gl_FragColor = vec4(c, 1.); }` })); ogien.frustumCulled = false;
     kart.frustumCulled = false; this.grupa.add(kart, pl, tr, ogien); this.gotowe = true;
   }
-  private async tekstura(u: string) { let t = this.tekstury.get(u); if (!t) { t = await this.tl.loadAsync(u); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; this.tekstury.set(u, t); } return t; }
+  private async tekstura(u: string) { let t = this.tekstury.get(u); if (!t) { t = await wczytaj(u, 2048); this.tekstury.set(u, t); } return t; }
   private kartony(f: (m: Miejsca, i: number) => number) {
     const m = this.m, g = this.kart.geometry; const poz: number[] = [], dane: number[] = [];
     for (let i = 0; i < m.n; i++) { if (!zajete(m, i)) continue; const k = f(m, i); if (k < 0) continue; const a = m.poz[i * 4 + 3]; poz.push(m.poz[i * 4] + Math.sin(a) * .42, m.poz[i * 4 + 2] + 1.42 + los(i * 3 + 1) * .34, -m.poz[i * 4 + 1] + Math.cos(a) * .42, a + (los(i * 5 + 2) - .5) * .9); dane.push(k, los(i * 11 + 7)); }

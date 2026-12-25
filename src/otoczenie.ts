@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TELEFON, wczytaj } from './tekstury';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { latka, TRENING, U } from './stadion';
 import { wczytajAuta, type Os } from './auta';
@@ -27,9 +28,8 @@ class Teren {
 const siatka = (g: THREE.BufferGeometry, m: THREE.Material, cien = true) => { const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.castShadow = cien; return o; };
 
 export async function wczytajOtoczenie(maxAniso: number) {
-  const tl = new THREE.TextureLoader(); const t = async (u: string) => { const x = await tl.loadAsync(u); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = maxAniso; return x; };
-  const maska = await tl.loadAsync('assets/nawierzchnie.webp'); maska.anisotropy = maxAniso;
-  const maskaD = await tl.loadAsync('assets/nawierzchnie_daleko.webp'), tSwiatla = await tl.loadAsync('assets/swiatla.webp'); maskaD.anisotropy = maxAniso; const teren = new Teren(await (await fetch('assets/teren.bin')).arrayBuffer()); U.tSwiatla.value = tSwiatla; U.uTeren.value.set(teren.x0, teren.y0, (teren.nx - 1) * teren.k, (teren.ny - 1) * teren.k);
+  const t = (u: string) => wczytaj(u, 2048, true, maxAniso);
+  const [maska, maskaD, tSwiatla] = await Promise.all([wczytaj('assets/nawierzchnie.webp', 2048, false, maxAniso), wczytaj('assets/nawierzchnie_daleko.webp', 1250, false, maxAniso), wczytaj('assets/swiatla.webp', 4096, false, 1)]); const teren = new Teren(await (await fetch('assets/teren.bin')).arrayBuffer()); U.tSwiatla.value = tSwiatla; U.uTeren.value.set(teren.x0, teren.y0, (teren.nx - 1) * teren.k, (teren.ny - 1) * teren.k);
   const [d, daleko, blisko, atlas] = await Promise.all([fetch('assets/otoczenie.json').then((r) => r.json() as Promise<Dane>), t('assets/grunt_daleko_maly.webp'), t('assets/grunt_blisko.webp'), t('assets/drzewa.webp')]);
   const G = new THREE.Group(), tDaleko = { value: daleko };
   // grunt: ortofotomapa (1,4 km; bliżej 240 m ostrzejsza), pod stadionem kostka, dalej kolor lasu/miasta
@@ -93,6 +93,7 @@ export async function wczytajOtoczenie(maxAniso: number) {
   const latarnie = new THREE.Points(lg, new THREE.PointsMaterial({ color: new THREE.Color(1.5, .78, .24), size: 5, map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); latarnie.visible = false; G.add(latarnie);
   /** pełna ortofotomapa (4096 px) po starcie: dekodowanie poza głównym wątkiem, potem podmiana wersji 1024 px */
   const doostrz = async (r: THREE.WebGLRenderer) => {
+    if (TELEFON) { const x = await t('assets/grunt_daleko.webp'); r.initTexture(x); tDaleko.value = x; daleko.dispose(); return; }
     const b = await createImageBitmap(await (await fetch('assets/grunt_daleko.webp')).blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), x = new THREE.Texture(b); x.flipY = false; x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = maxAniso; x.needsUpdate = true;
     r.initTexture(x); tDaleko.value = x; daleko.dispose(); b.close();
   };

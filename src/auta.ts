@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { wczytaj } from './tekstury';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { latka } from './stadion';
@@ -28,7 +29,7 @@ class Trasa {
 const TMP = new THREE.Vector3();
 
 export async function wczytajAuta(stoja: [number, number, number][], osie: Os[], maxAniso: number) {
-  const tl = new THREE.TextureLoader(), [gltf, kolor, maska] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('assets/auta.glb'), tl.loadAsync('assets/auta.webp'), tl.loadAsync('assets/auta_maska.webp')]);
+  const tl = new THREE.TextureLoader(), [gltf, kolor, maska] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('assets/auta.glb'), wczytaj('assets/auta.webp', 2048), tl.loadAsync('assets/auta_maska.webp')]);
   kolor.colorSpace = THREE.SRGBColorSpace; for (const t of [kolor, maska]) { t.flipY = false; t.anisotropy = Math.min(8, maxAniso); }
   const G = new THREE.Group(), geo = new Map<string, { g: THREE.BufferGeometry; u: { osie: [number, number]; rk: number; dl: number } }>(); gltf.scene.updateMatrixWorld(true);
   gltf.scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const u = (m.userData.osie ? m.userData : m.parent!.userData) as { osie: [number, number]; rk: number; dl: number }, nazwa = m.userData.osie ? m.name : m.parent!.name;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TELEFON } from './tekstury';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 /**
  * Dym z rac i świec: symulacja płynu na GPU (siatka 96 x 40 x 52 komórki po 1,25 m nad trybuną południową) i marsz promieni
@@ -35,7 +36,7 @@ function szum3d() {
 
 export class Dym {
   /** dym jest widoczny (także gdy źródła już zgasły, a chmura się rozwiewa) */
-  widoczny = false; /** ile razy mniejszy obraz dymu niż scena; wśród dymu o jeden więcej, bo tam i tak wszystko jest miękkie */ podzial = matchMedia('(pointer: coarse)').matches ? 3 : 2; readonly tekstura = { value: null as THREE.Texture | null };
+  widoczny = false; /** ile razy mniejszy obraz dymu niż scena; wśród dymu o jeden więcej, bo tam i tak wszystko jest miękkie */ podzial = TELEFON ? 3 : 2; readonly tekstura = { value: null as THREE.Texture | null };
   private v = [cel(AW, AH), cel(AW, AH)]; private d = [cel(AW, AH), cel(AW, AH)]; private p = [cel(AW, AH, true), cel(AW, AH, true)]; private w = cel(AW, AH, true); private l = [cel(AW, AH), cel(AW, AH)];
   private obraz = [cel(1, 1), cel(1, 1)]; private quad = new FullScreenQuad(); private zegar = 0; private klatka = 0; private zalegle = 0; private zrodla: Zrodlo[] = []; private pusto = 0; private pierwszy = true;
   private u = { dt: { value: 1 / 60 }, czas: { value: 0 }, tV: { value: null as THREE.Texture | null }, tD: { value: null as THREE.Texture | null }, tP: { value: null as THREE.Texture | null }, tW: { value: null as THREE.Texture | null }, tL: { value: null as THREE.Texture | null },

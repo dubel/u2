@@ -6,6 +6,7 @@ import { Swiatlo, type Pora } from './swiatlo';
 import { U, wczytajStadion, type Opisy } from './stadion';
 import { Krzesla, wczytajMiejsca } from './krzesla';
 import { Kibice } from './kibice';
+import { TELEFON } from './tekstury';
 import { Oprawa, WARIANTY, type Wariant } from './oprawa';
 import { wczytajOtoczenie } from './otoczenie';
 import { Kamera, type Tryb } from './kamera';
@@ -19,7 +20,7 @@ renderer.toneMapping = THREE.NeutralToneMapping; renderer.shadowMap.enabled = tr
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, .15, 9000), postfx = new PostFX(renderer, scene, camera), jakosc = new AdaptiveScale(), gpu = new GpuTimer(renderer.getContext() as WebGL2RenderingContext);
 postfx.grain = .012; const stalaSkala = Number(Q.get('skala')) || 0;
 function rozmiar() {
-  const w = innerWidth, h = innerHeight, s = (stalaSkala || jakosc.scale) * Math.min(devicePixelRatio, Math.sqrt(3.0e6 / (w * h)));
+  const w = innerWidth, h = innerHeight, s = (stalaSkala || jakosc.scale) * Math.min(devicePixelRatio, Math.sqrt((TELEFON ? 2.2e6 : 3.0e6) / (w * h)));
   renderer.setPixelRatio(1); renderer.setSize(Math.round(w * s), Math.round(h * s), false); postfx.setSize(renderer.domElement.width, renderer.domElement.height); camera.aspect = w / h; camera.updateProjectionMatrix();
 }
 addEventListener('resize', rozmiar);

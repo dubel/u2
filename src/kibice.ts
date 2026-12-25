@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Miejsca } from './krzesla';
+import { wczytaj } from './tekstury';
 import { RACE, U } from './stadion';
 /** Kibice: sprite'y z atlasu (postacie Mixamo z estadiodagruz) na krzesełkach, jedno rysowanie. */
 type Klip = 'Idle' | 'Clap' | 'Cheer' | 'Excited' | 'Jump' | 'Scarf'; const KLIPY: Klip[] = ['Idle', 'Clap', 'Cheer', 'Excited', 'Jump', 'Scarf'];
@@ -11,8 +12,7 @@ export class Kibice {
   mesh = new THREE.Mesh(new THREE.InstancedBufferGeometry(), new THREE.MeshBasicMaterial()); gotowe = false; liczba = 0; private wN = 0; private id: number[] = []; private m!: Miejsca;
   private u = { uTime: { value: 0 }, uStan: { value: 0 }, uPop: { value: 0 }, uZm: { value: -100 }, uOprawa: { value: 0 }, uKlipy: { value: [] as THREE.Vector3[] }, uSwiatlo: { value: new THREE.Color(1, 1, 1) }, uRace: U.uRace, uRaceKol: U.uRaceKol, uRaceI: U.uRaceI };
   async wczytaj(m: Miejsca) {
-    if (this.gotowe) return; const tl = new THREE.TextureLoader(); const [meta, cialo, szalik] = await Promise.all([fetch('assets/kibice.json').then((r) => r.json() as Promise<Meta>), tl.loadAsync('assets/kibice.webp'), tl.loadAsync('assets/kibice_szaliki.webp')]);
-    for (const t of [cialo, szalik]) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; }
+    if (this.gotowe) return; const [meta, cialo, szalik] = await Promise.all([fetch('assets/kibice.json').then((r) => r.json() as Promise<Meta>), wczytaj('assets/kibice.webp', 3072, true, 4), wczytaj('assets/kibice_szaliki.webp', 2112, true, 4)]);
     const tag = (t: string) => meta.chars.flatMap((c, i) => ((c.tag ?? '') === t ? [i] : [])), biali = tag('white'), zwykli = tag(''), czarni = tag('black'); const id: number[] = [];
     for (let i = 0; i < m.n; i++) if (zajete(m, i)) id.push(i);
     const z = (i: number) => { const s = m.dane[i * 4 + 1]; return s === 3 || s === 4 || s === 5 || s === 8; }; id.sort((a, b) => Number(z(b)) - Number(z(a))); this.wN = id.filter(z).length;   // najpierw etap 2015
