@@ -208,7 +208,7 @@ export function latka(m: THREE.MeshStandardMaterial, o: { wzor?: string; po?: st
       .replace('#include <emissivemap_fragment>', `
         { vec3 e = vec3(0.); vec3 alb = diffuseColor.rgb; vec3 w = vSwiat; vec3 n = normalize(vNorm); vec2 uvM = vUvM; ${o.po ?? ''}
           ${o.lampy ? 'if (uNoc > 0.) e += alb * lampy(w, gl_FrontFacing ? n : -n) * niecka(w, gl_FrontFacing ? n : -n) * uNoc * clamp(.35 + vAo * 1.6, 0., 1.);' : ''}
-          ${o.lampy ? 'if (uRaceI > .5 && w.z > 0.) e += alb * race(w, gl_FrontFacing ? n : -n) * clamp(.35 + vAo, 0., 1.);' : ''}
+          ${o.lampy ? 'if (uRaceI > .5 && w.z > 0.) e += alb * race(w, gl_FrontFacing ? n : -n) * max(niecka(w, gl_FrontFacing ? n : -n), .1) * clamp(.35 + vAo, 0., 1.);' : ''}
           ${o.ulica ? 'e += sodowo(alb) * ulica(w, gl_FrontFacing ? n : -n) * clamp(.3 + vAo, 0., 1.);' : ''}
           ${o.trening ? 'if (uNoc > 0.) e += alb * trLampy(w, gl_FrontFacing ? n : -n) * uNoc * clamp(.35 + vAo, 0., 1.) * 1.0;' : ''}
           ${o.budowa ? 'e += vec3(1., .10, .08) * 3. * smoothstep(1.1, 0., abs(uBudowa - w.y)) * step(uBudowa, 40.);' : ''} totalEmissiveRadiance += e; }`)
