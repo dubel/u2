@@ -30,13 +30,20 @@ export function szyld() {
 export function tablice(lista: string[], [kol, wie]: [number, number]) {
   const [c, g] = plotno(kol * 256, wie * 128); g.textAlign = 'center'; g.textBaseline = 'middle';
   // znak przed nazwą sektora: # czarna farba na betonie (bez tła), < biały pas ze strzałkami, = biała płytka z czerwonym napisem
-  const znaki = lista.filter((t) => /^[#<=△○]|^(MENU|KASA|SEKTOR RODZINNY)$/.test(t));
+  const znaki = lista.filter((t) => /^[#<=!△○]|^EWAKUACJA$|^(MENU|KASA|SEKTOR RODZINNY)$/.test(t));
   for (const t of znaki) {
     const i = lista.indexOf(t), x = (i % kol) * 256, y = Math.floor(i / kol) * 128, S = t.slice(1); g.save(); g.beginPath(); g.rect(x, y, 256, 128); g.clip(); g.translate(x + 128, y + 64);
     const tlo = (k: string) => { g.fillStyle = k; g.fillRect(-128, -64, 256, 128); };
     if (t[0] === '#') { g.fillStyle = '#17181a'; g.font = `800 112px ${FONT}`; g.fillText(S, 0, 6); }
     else if (t[0] === '<') { tlo('#f4f3f0'); g.scale(.5, 1); g.fillStyle = CZERW; g.font = `800 92px ${FONT}`; g.fillText(S, 0, 5); for (const d of [-1, 1]) { g.beginPath(); g.moveTo(d * 128, -30); g.lineTo(d * 170, 0); g.lineTo(d * 128, 30); g.fill(); g.fillRect(d > 0 ? 92 : -132, -9, 40, 18); g.fillRect(d * 214 - 2, -64, 4, 128); } }
     else if (t[0] === '=') { tlo('#f4f3f0'); g.fillStyle = CZERW; g.font = `800 92px ${FONT}`; g.fillText(S, 0, 5); }
+    else if (t[0] === '!') { tlo('#0c7a3d'); g.fillStyle = '#fff'; g.font = `800 ${S.length > 2 ? 84 : 98}px ${FONT}`; g.fillText(S, 0, 6); }
+    else if (t === 'EWAKUACJA') {      // biała tabliczka z napisem, obok zielone pole ze znakiem biegnącego i strzałką
+      tlo('#f4f5f2'); g.fillStyle = '#0c7a3d'; g.fillRect(38, -64, 90, 128); g.font = `800 28px ${FONT}`; g.fillText('WYJŚCIE', -45, -18, 150); g.fillText('EWAKUACYJNE', -45, 20, 150);
+      g.strokeStyle = g.fillStyle = '#fff'; g.lineCap = g.lineJoin = 'round'; g.lineWidth = 8; g.beginPath(); g.arc(88, -46, 8, 0, 7); g.fill();
+      for (const l of [[82, -30, 76, -4], [82, -28, 100, -18, 110, -26], [80, -28, 62, -22, 58, -8], [76, -4, 92, 8, 88, 28], [76, -4, 68, 14, 50, 18]]) { g.beginPath(); g.moveTo(l[0], l[1]); for (let k = 2; k < l.length; k += 2) g.lineTo(l[k], l[k + 1]); g.stroke(); }
+      g.lineWidth = 6; g.beginPath(); g.moveTo(58, 46); g.lineTo(106, 46); g.moveTo(94, 37); g.lineTo(106, 46); g.lineTo(94, 55); g.stroke();
+    }
     else if (t === '△' || t === '○') { tlo('#23262a'); g.fillStyle = '#fff'; g.beginPath(); if (t === '○') g.arc(0, 0, 42, 0, 7); else { g.moveTo(-46, -36); g.lineTo(46, -36); g.lineTo(0, 44); } g.fill(); }
     else if (t === 'MENU') { tlo('#f6f5f1'); g.fillStyle = CZERW; g.fillRect(-128, -64, 256, 26); g.fillStyle = '#fff'; g.font = `800 20px ${FONT}`; g.fillText('MENU', 0, -50); g.fillStyle = '#4a4c4f'; for (let k = 0; k < 9; k++) { g.fillRect(-108, -28 + k * 10, 90 + (k * 37) % 50, 4); g.fillRect(84, -28 + k * 10, 24, 4); } }
     else { tlo('#f4f3f0'); g.fillStyle = CZERW; g.font = `800 ${t === 'KASA' ? 66 : 32}px ${FONT}`; g.fillText(t, 0, 4, 240); }

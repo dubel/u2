@@ -1,6 +1,7 @@
 """Teren wokół stadionu: maska nawierzchni, parkingi P1, P3, P4, P5, oznakowanie, mur od lasu, słup energetyczny, latarnie i auta.
 Źródła: OpenStreetMap (data/strefa.json), oficjalny plan stadionu, ortofotomapa. Układ sceny (x wschód, y północ)."""
 import json, math, os, random, sys
+import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import geo, trening
 E = json.load(open(geo.ROOT + "/data/strefa.json"))["elements"]
 W = {e["id"]: [geo.to_scene(p["lat"], p["lon"]) for p in e["geometry"]] for e in E if e["type"] == "way"}
@@ -33,8 +34,7 @@ def miejsca():
     out = []
     for i, t in TAG.items():
         if t.get("amenity") == "parking_space" and len(W[i]) == 5 and W[i][0][0] < 45: out.append((W[i][:4], {"disabled": "i", "bus": "b"}.get(t.get("parking_space"), "n"), "P1"))
-    for a, b in ((-69, -45), (-27, -3)):                            # miejsca niebieskie przy placu
-        for k in range(7): x = a + (b - a) * k / 7; X = a + (b - a) * (k + 1) / 7; out.append(([(x, skos(x) - 3.4), (X, skos(X) - 3.4), (X - 1.6, skos(X) - 8.2), (x - 1.6, skos(x) - 8.2)], "i", "P1"))
+    # 14 niebieskich miejsc przy placu jest w OSM (parking_space=disabled); osobny wpis dawał podwójne linie
     kraw = lambda x: -9 - (x + 153) * .3
     for x0, x1 in ((-150, -145.5), (-145.5, -141), (-136.5, -131.5), (-131.5, -126.5), (-122, -117.2), (-117.2, -112.5), (-107.5, -102.5), (-102.5, -97.5), (-93.4, -88.9)): out += [(p, t, "P3") for p, t in rzad(x0, x1, kraw(x1) + .5, 11.5)]
     out += [(p, t, "P3") for p, t in kolumna(18.5, 23.5, -127, -92)] + [(p, "b", "P3") for p, _ in kolumna(0, 13.5, -172, -157, 3.7)]
@@ -90,8 +90,20 @@ def buduj(K, tab):
     K.phase = "W"; Z = .012
     def linia(a, b, w=.12, m="Oznak_Biale", z=Z):
         L = math.dist(a, b) or 1; n = (-(b[1] - a[1]) / L * w / 2, (b[0] - a[0]) / L * w / 2); K.quad(m, (a[0] - n[0], a[1] - n[1], z), (b[0] - n[0], b[1] - n[1], z), (b[0] + n[0], b[1] + n[1], z), (a[0] + n[0], a[1] + n[1], z), 999)
+    def wozek(p):
+        """biały symbol wózka pośrodku miejsca, 1,1 x 1,6 m, górą w głąb miejsca: przy placu ku stadionowi (zdjęcie z drona), na P5 od alejki między rzędami"""
+        q = [np.array(c) for c in p]; c = sum(q) / 4; i = 0 if math.dist(q[0], q[1]) > math.dist(q[1], q[2]) else 1; g = q[i + 1] - q[i]; g = g / np.linalg.norm(g)
+        if (g[1] < 0 if abs(g[1]) > abs(g[0]) else g[0] * (c[0] + 69.15) < 0): g = -g
+        x = np.array([g[1], -g[0]]); P = lambda u, v: tuple(c + x * u + g * v); W, M = .13, "Oznak_Wozek"      # osobna siatka: w Oznak_Biale (600 m) kwantyzacja szarpie krawędzie
+        def lam(o):                                                 # łamana z zachodzącymi końcami
+            for a, b in zip(o[:-1], o[1:]): a, b = np.array(P(*a)), np.array(P(*b)); e = (b - a) / np.linalg.norm(b - a) * W * .3; linia(tuple(a - e), tuple(b + e), W, M)
+        K.poly(M, [(*P(-.13 + .13 * math.cos(k * math.pi / 6), .67 + .13 * math.sin(k * math.pi / 6)), Z) for k in range(12)])                    # głowa
+        lam([(-.12, .46), (-.08, -.12), (.26, -.12), (.42, -.62), (.55, -.57)]); lam([(-.10, .20), (.22, .20)])                                             # tułów, siedzisko, noga, ręka
+        O = np.linspace(math.radians(118), math.radians(345), 19); k = lambda r, w: (*P(-.10 + r * math.cos(w), -.34 + r * math.sin(w)), Z)
+        for a, b in zip(O[:-1], O[1:]): K.poly(M, [k(.355, a), k(.485, a), k(.485, b), k(.355, b)])                                                          # koło
     byly = set()
     for p, t, _ in miejsca():
+        if t == "i": wozek(p)
         if t == "i":
             q = p if sum(p[i][0] * p[(i + 1) % 4][1] - p[(i + 1) % 4][0] * p[i][1] for i in range(4)) > 0 else p[::-1]; K.quad("Oznak_Niebieskie", *[(*c, .008) for c in q], 999)
         for i in range(4):

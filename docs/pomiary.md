@@ -63,10 +63,15 @@ Punkt odniesienia 51.758950825 N, 19.426292 E; oś boiska obrócona o 130,88° o
 | Tunele narożne: drzwi, hydranty, oprawy, brama, ogranicznik 3,8 m | | | **przyjęte** |
 | Sklep U2 ŁKS Store: miejsce, witryna, charakter wnętrza | łuk SE 5,5–28,5° | plan, zdjęcia prasowe | miejsce i front wysoka, rozstaw mebli przyjęty |
 | Parking P1: pojedyncze miejsca | 682 miejsca w danych, w scenie te na zachód od x = 45 | OpenStreetMap | wysoka |
+| Symbole wózka na niebieskich miejscach | biały symbol 1,1 × 1,6 m pośrodku, przy placu górą ku stadionowi | zdjęcie z drona z 2022 r. | wygląd i kierunek przy placu wysoka, wymiar ok. 20%; na P5 kierunek **przyjęty** |
 | Parkingi P3, P4, P5, miejsca przy hali | rzędy z planu, szerokość 2,5 m | plan | rzędy średnia, liczba miejsc przybliżona |
 | Słup energetyczny przy murze | (52; 123), wysokość 45 m | OpenStreetMap, Street View | miejsce wysoka, wysokość szacunek |
 | Al. Unii, ścieżka rowerowa, mur od lasu | osie z danych, jezdnia 8,6 m | OpenStreetMap, plan, Street View | przebieg wysoka, szerokości szacunek |
 | Wejścia na sektory | 1 na sektor, płaski korytarz z promenady bez schodów, wyjście na poziomie rzędu 11, nadproże pod rzędem 17; tak samo nad tunelami narożnymi | uwaga użytkownika znającego stadion, zdjęcia z 2022 r. (wyjście F2, trybuna zachodnia) | wysoka |
+| Schodki ewakuacyjne na murawę | przy każdym głównym przejściu (szer. 2,4 m), przy każdym tunelu narożnym (1,2 m), obok wyjścia piłkarzy (1,06 m), przy sektorze VIP (1,46 m) i jedne w łuku A1; stopnie 17 × 30 cm | rozmieszczenie i szerokości z ujęcia z drona (kwiecień 2022), wygląd ze zdjęć wnętrza z 2022 r. | rozmieszczenie wysoka; szerokości ok. 0,3 m, przy tunelu gości przyjęte 2,2 m; wysokość stopnia z podziału, szacunek |
+| Furtki nad schodkami | żółta rama z pionowych prętów, wys. 1,1 m, dwa skrzydła (na wąskich schodkach jedno) | te same zdjęcia (tam otwarte) | rodzaj wysoka, wymiary szacunek; stan zamknięty **przyjęty** |
+| Tabliczki na furtkach | od trybuny biała z zielonym polem, od boiska zielona z nazwą sektora | na zdjęciach widać układ pól i zieloną tabliczkę „C1”, treści małej nie da się odczytać | **napis „WYJŚCIE EWAKUACYJNE” i umieszczenie nazw sektorów przyjęte** |
+| Balustrada nad murawą | przęsła ok. 1,8 m w kształcie odwróconego L, wys. 1,08 m, półka 0,48 m ku boisku, w niej trzy rury i zaokrąglone naroża, niżej pionowe pręty | zdjęcia z 2022 r. | kształt wysoka; długość przęsła z liczby krzesełek ok. 10%, pozostałe wymiary szacunek |
 | Strefa VIP: wystrój | czarne sufity z lampami, oś czasu, loże ze stołem i lamelami, szatnia z pomarańczowymi siedziskami | filmy ŁKS TV, lkslodz.pl/skybox | średnia |
 | Strefa VIP: rzuty pomieszczeń, klatka schodowa, tunel, położenie szatni | hol 32 × 11 m, klub 53 × 21 m, loże 4,2 × 6 m | dopasowane do bryły; znane tylko: 18 lóż po ok. 25 m², jedna podwójna, 2. piętro | **przyjęte, nie zmierzone** |
 | Jupitery: oprawa | rama z trzema listwami LED na jarzmie, ok. 1,2 × 1,0 m | zdjęcia z kwietnia 2022 | kształt wysoka, wymiary szacunek |

@@ -9,7 +9,8 @@ SEKTORY = {("E", 47): "F6", ("E", 28.2): "F5", ("E", 9.4): "F4", ("E", -9.4): "F
 BRAMY = {"W4": ["D3", "D4", "E1", "F1", "F2", "F3"], "W5": ["B3", "B4", "C1", "D1", "D2"], "W3": ["H1", "H2", "G1", "F4", "F5", "F6"], "W2": ["A1", "B1", "B2", "H3"], "W1": ["H4"]}
 TABLICE = sorted(set(SEKTORY.values())) + ["W1", "W2", "W3", "W4", "W5", "VIP", "SKYBOX", "MEDIA", "WC", "GASTRONOMIA", "SZATNIA", "WYJŚCIE", "BOISKO", "KLUB VIP", "LOŻA", "P1", "P3", "P4", "P5", "3,8 m", "1908", "WOMAN", "GOŚCIE", "KASA", "SEKTOR RODZINNY", "MENU", "△", "○"] + [str(i) for i in range(1, 11)]
 TABLICE += [z + S for z in "#<=" for S in sorted(set(SEKTORY.values()))]      # # farba na betonie, < pas ze strzałkami od promenady, = płytka przy kołowrocie
-KOL, WIE = 8, 17; assert len(TABLICE) <= KOL * WIE
+TABLICE += ["EWAKUACJA", "!VIP"] + ["!" + S for S in sorted(set(SEKTORY.values()))]      # furtki na murawę: od trybuny wyjście ewakuacyjne, od boiska nazwa sektora
+KOL, WIE = 8, 20; assert len(TABLICE) <= KOL * WIE
 # pomieszczenia pod trybuną: (strona, oś, półszerokość, rodzaj); gastronomia przy sektorach z klubowej mapy punktów, toalety i ich układ przyjęte
 POKOJE = ([("E", u, 2.2, "GASTRO") for u in (-42.6, -23.8, -5.0, 13.8, 32.6, 42.6)] + [("E", u, 2.7, "WC") for u in (-35.5, -16.7, 2.1, 20.9)] + [("E", 37.6, 2.5, "RODZINNY")]
           + [("S", u, 2.2, "GASTRO") for u in (-24.1, -5.1, 13.9, 24.1)] + [("S", u, 2.7, "WC") for u in (-17, 2, 19)] + [("N", u, 2.7, "WC") for u in (-17, 2)]

@@ -227,6 +227,59 @@ def rail(s, d, z, u0=None, u1=None, h=1.1, m="Porecz", posts=1.6, bars=3):
     for p in P: K.tube(m, [(*p, z), (*p, z + h)], .025, 4)
     for k in range(bars): K.tube(m, [(*p, z + h * (1 - k / bars * .85)) for p in P], .028 if k == 0 else .012, 5 if k == 0 else 3)
 
+# ---------------------------------------------------------------- krawędź od murawy: balustrada, furtki i schodki ewakuacyjne (zdjęcia z kwietnia 2022 r., rozmieszczenie z ujęcia z drona)
+LUK_SCH = {"NE": 1, "NW": -1, "SW": 1, "SE": -1}      # schodki przy tunelu są po stronie trybuny północnej albo południowej
+SCHODKI = {"E": [(c, 1.2) for c in AIS["E"]], "S": [(c, 1.2) for c in AIS["S"]], "N": [(c, 1.1 if c == 13.7 else 1.2) for c in (-28.5, -9.5, 9.5, 13.7, 28.5)],
+           "W": [(z * c, w) for z in (-1, 1) for c, w in ((46.8, 1.15), (28.5, 1.2), (16.77, .73), (3.5, .53))], "NW": [(math.radians(75), .5)]}      # (środek, półszerokość); przy tunelu gości wejście jest obok przegrody
+LUK_W = (TUN + .32, TUN + 1.5)                     # schodki przy tunelu: odległości boków od jego osi
+def wyciete(s, a, b):
+    """części krawędzi od a do b, których nie zajmują furtki"""
+    q = 1 if s in LEN else RC; C = [(c - w / q, c + w / q) for c, w in SCHODKI.get(s, [])]
+    if s not in LEN: z = LUK_SCH[s]; C.append(tuple(sorted(math.pi / 4 + z * math.asin(w / RC) for w in (TUN, LUK_W[1]))))
+    out = []
+    for p, k in sorted(C):
+        if k <= a or p >= b: continue
+        out.append((a, p)); a = k
+    return [(p, k) for p, k in out + [(a, b)] if (k - p) * q > .5]
+def barierka(s, e, z, a=None, b=None):
+    """balustrada w kształcie odwróconego L: przęsła ok. 1,8 m, rama z rury wygięta nad murawę w poziomą półkę o zaokrąglonych narożach, w półce trzy rury, pod nią pionowe pręty"""
+    a, b = (a, b) if a is not None else ((-LEN[s], LEN[s]) if s in LEN else (0, math.pi / 2)); H, G, R = 1.08, .48, .11; q = 1 if s in LEN else RC + e
+    for a0, b0 in wyciete(s, a, b):
+        n = max(1, round((b0 - a0) * q / 1.8))
+        for i in range(n):
+            A, B = (np.array(side_pt(s, e + .09, a0 + (b0 - a0) * (i + t) / n)) for t in (0, 1)); L = np.linalg.norm(B - A); x = (B - A) / L; A, L = A + x * .05, L - .1
+            y = np.array(inward(s, e, a0 + (b0 - a0) * (i + .5) / n)); y /= np.linalg.norm(y); P = lambda u, g, h: (*(A + x * u + y * g), z + h); k = R * .29
+            pol = [P(0, 0, 0), P(0, 0, H - .07), P(0, .02, H - .02), P(0, .07, H), P(0, G - R, H), P(k, G - k, H), P(R, G, H)]
+            K.tube("Palak", pol + [P(L - u, g, h) for u, g, h in ((R, G, H), (k, G - k, H), (0, G - R, H), (0, .07, H), (0, .02, H - .02), (0, 0, H - .07), (0, 0, 0))], .024, 6)
+            for g in (.12, .24, .36): K.tube("Palak", [P(0, g, H), P(L, g, H)], .015, 5)
+            for h in (H - .1, .1): K.tube("Palak", [P(0, 0, h), P(L, 0, h)], .018, 5)
+            K.quad("Barierka_Prety", P(0, 0, .1), P(L, 0, .1), P(L, 0, H - .1), P(0, 0, H - .1), 99, uv=True)
+def schodki(p, y, w, z, sek):
+    """betonowe schodki na murawę z poręczami i żółtą furtką u góry; p: środek krawędzi trybuny, y: ku boisku, w: półszerokość"""
+    p, y = np.array(p, float), np.array(y, float); y /= np.linalg.norm(y); x = np.array([y[1], -y[0]]); n = round(z / .168); h = z / n; g = .3; D = (n - 1) * g      # x: w prawo dla patrzącego z trybuny
+    for i in range(n - 1): K.obox("Beton_Schody", p + y * (i + .5) * g, y, g / 2, w, 0, z - (i + 1) * h)
+    P = lambda u, d, v: (*(p + x * u + y * d), v)
+    for sg in (-1, 1):
+        u = sg * (w - .05); zp = lambda d: z - h * d / g
+        for v in (.95, .62, .3): K.tube("Palak", [P(u, -.04, z + v), P(u, .12, z + v), P(u, D - .12, zp(D - .12) + v)] + ([P(u, D - .04, zp(D) + v - .08), P(u, D - .04, 0)] if v > .9 else []), .021 if v > .9 else .015, 6)
+        K.tube("Palak", [P(u, D / 2, zp(D / 2) - h), P(u, D / 2, zp(D / 2) + .95)], .02, 6); K.tube("Palak", [P(sg * (w - .02), -.09, z), P(sg * (w - .02), -.09, z + 1.22)], .03, 8)
+    m = 2 if w > .8 else 1; S = 2 * (w - .07) / m       # skrzydła
+    for i in range(m):
+        a = -(w - .07) + i * S + .02; b = a + S - .04; lo, hi = z + .09, z + 1.19; Q = [P(a, -.09, lo), P(b, -.09, lo), P(b, -.09, hi), P(a, -.09, hi)]
+        for q0, q1 in zip(Q, Q[1:] + Q[:1]): K.tube("Zolty", [q0, q1], .021, 6)
+        K.quad("Furtka_Prety", *Q, 99, uv=True); c = (a + b) / 2
+        BW.tab("EWAKUACJA", P(c, -.125, z + .86), x, .54, .27); BW.tab("!" + sek, P(c, -.055, z + .86), -x, .40, .20)
+def krawedz_murawy():
+    for s in ORDER:
+        phase(s)
+        for c, w in SCHODKI.get(s, []):
+            e, z = (-TREAD, zr(-1)) if s == "W" and abs(c) > 16 else (0, zr(0)); sek = "VIP" if s == "W" and abs(c) < 16 else BW.sektor(s, 0) if s not in LEN else wnetrza.SEKTORY[min((k for k in wnetrza.SEKTORY if k[0] == s), key=lambda k: abs(k[1] - c))]
+            schodki(side_pt(s, e, c), inward(s, e, c), w, z, sek)
+        if s in LEN: continue
+        o = np.array(side_pt(s, -RC, 0)); y = -np.array(inward(s, 0, math.pi / 4)); y /= np.linalg.norm(y); t = np.array(side_pt(s, 0, math.pi / 4 + LUK_SCH[s] * .1)) - side_pt(s, 0, math.pi / 4); t -= y * (t @ y); t /= np.linalg.norm(t)      # układ tunelu: y od boiska, t w bok
+        a, b = LUK_W; m, w = (a + b) / 2, (b - a) / 2; d = math.sqrt(RC ** 2 - b * b); g = math.sqrt(RC ** 2 - a * a) + .1; p = o + t * m + y * d
+        K.obox("Beton_Schody", p + y * (g - d) / 2, y, (g - d) / 2, w, 0, zr(0) + .012); schodki(p, -y, w, zr(0), BW.sektor(s, 0))      # podest dochodzi do łuku
+
 # ---------------------------------------------------------------- konstrukcja pod trybuną, promenada
 import strefa, hale, trening, plot
 BW = wnetrza.Budowa(K, side_pt, inward, zr, RC, TREAD, Z_PROM, ORDER, LEN, FX); BW.beta = UK.beta
@@ -264,7 +317,7 @@ for s in ORDER:
         e, h = (-TREAD, zr(-1)) if s == "W" and max(abs(a), abs(b)) > 16 else (0, zr(0))      # zachodnia poza premium ma o jeden rząd więcej na dole
         strip("Beton", s, e, 0, e, .55, a, b, flip=True); strip("Ciemny", s, e + .25, .55, e + .25, h - .4, a, b, flip=True); strip("Beton", s, e, h - .4, e, h + .01, a, b, flip=True)
         if s == "W": strip("Beton_Spod", s, e + .27, 0, e + .27, h - .1, a, b)                # tył ściany frontowej, widoczny spod trybuny
-        rail(s, e + .05, h, a, b, 1.0)
+        barierka(s, e, h, a, b)
         for u in ((a, b) if e else ()): q = [(*side_pt(s, e, u), 0), (*side_pt(s, .3, u), 0), (*side_pt(s, .3, u), h), (*side_pt(s, e, u), h)]; K.poly("Beton", q); K.poly("Beton", q[::-1])
     W = s == "W"
     if arc:
@@ -336,10 +389,6 @@ for s in ORDER:
     # wyjścia (womitoria): ściany boczne, strop, głębia
     if s in LEN:
         for c in VOM[s]: BW.wejscie(s, c)
-        for c in AIS[s]:                            # zejścia ewakuacyjne na murawę
-            if s == "W" and abs(c) < 20: continue
-            A, B, C, D = side_pt(s, 0, c - .95), side_pt(s, 0, c + .95), side_pt(s, -2.6, c + .95), side_pt(s, -2.6, c - .95)
-            K.prism("Beton", [A, D, C, B] if s in "" else [D, C, B, A], 0, [.12, .12, 1.34, 1.34])
     else:                                           # tunel narożny: ściany, strop, czoło
         BW.wejscie(s, 0)
         for sg in (-1, 1):
@@ -356,6 +405,8 @@ for s in ORDER:
         d = TUN_R * TREAD; h = math.asin(TUN / (RC + d)); a, b = math.pi / 4 - h, math.pi / 4 + h
         strip("Beton", s, d, 4.4, d, zr(TUN_R) + 1.0, a, b, flip=True); strip("Beton", s, d, zr(TUN_R) + 1.0, d + .18, zr(TUN_R) + 1.0, a, b, flip=True); strip("Beton", s, d + .18, zr(TUN_R), d + .18, zr(TUN_R) + 1.0, a, b)
         strip("Wn_Beton", s, d, 4.4, FAS, 4.4, a, b, flip=False); rail(s, d + .1, zr(TUN_R) + 1.0, a, b, .45)
+
+krawedz_murawy()
 
 # ---------------------------------------------------------------- trybuna zachodnia: środek i budynek główny
 K.phase = "W"; X = lambda d: -FX - d
@@ -698,7 +749,7 @@ for sy in (-1, 1):
     for i in range(12): x = -33 + 6 * i; K.tube("Stal_Zielona", [(x, sy * 58.4, 0), (x, sy * 58.4, 5.2)], .05, 6)                  # piłkochwyty
     K.quad("Pilkochwyt", (-33, sy * 58.4, 0), (33, sy * 58.4, 0), (33, sy * 58.4, 5.1), (-33, sy * 58.4, 5.1), 99, uv=True)
 K.phase = "W"
-for c, w in ((21.8, 5.6), (-21.8, 5.6), (6.8, 1.6), (-6.8, 1.6)):                       # ławki: łukowe zadaszenia
+for c, w in ((22.2, 4.5), (-22.2, 4.5), (6.8, 1.6), (-6.8, 1.6)):                       # ławki: łukowe zadaszenia
     A = [(-38.9 - 1.9 + .0, 0.0), (-40.9, 1.5), (-40.4, 2.1), (-39.4, 2.35), (-38.6, 2.25)]; A[0] = (-41.0, 0.0)
     for a, b in zip(A[:-1], A[1:]): q = [(a[0], c - w, a[1]), (a[0], c + w, a[1]), (b[0], c + w, b[1]), (b[0], c - w, b[1])]; K.quad("Lawka", *q); K.quad("Lawka", *q[::-1])
     for y in (c - w, c + w): K.poly("Lawka", [(a, y, z) for a, z in A] + [(-39.6, y, 0)])
