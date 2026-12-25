@@ -67,6 +67,7 @@ def najblizsza(p, drogi=DROGI):
             u = min(1, max(0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)); q = (a[0] + u * dx - p[0], a[1] + u * dy - p[1]); d = math.hypot(*q)
             if d < b[0]: b = (d, (q[0] / max(d, 1e-6), q[1] / max(d, 1e-6)), t)
     return b
+WEJSCIA = [(73.6, -195.5), (66.8, -214.3), (63.9, -223.9), (61, -233.5), (127, -264), (137, -267), (148, -270), (120, -285), (124, -298)]
 MASZTY_P1 = [(-112, -152), (-62, -167), (-12, -182), (-97, -200), (-47, -215), (3, -230), (-84, -246), (-34, -262)]      # maszty na parkingu P1: istnieją (zdjęcia 06.2022 i z drona), rozstaw przybliżony
 def latarnie():
     """[(x, y, z podstawy, h, ux, uy, wysoki maszt)]: słupy z OSM, wzdłuż al. Unii co 31 m po stronie parku, na pozostałych jezdniach uzupełnione co 38 m"""
@@ -111,8 +112,10 @@ def swiatlo(plik, lampy):
     W, H = teren.X1 - teren.X0, teren.Y1 - teren.Y0; S = np.zeros((H, W)); Y, X = np.mgrid[-46:47, -46:47]
     import json
     PLAC = [tuple(q[:2]) for q in json.load(open(geo.ROOT + "/public/assets/stadion.json"))["lampy"]] + [tuple(q) for q in strefa.latarnie()]
+    # oprawy pod okapem dworca i wzdłuż pawilonu przy al. Unii (położenie umowne)
+    lampy = lampy + [(x, y, 0, 6., 0, 0, False) for x, y in WEJSCIA]
     for x, y, _, h, ux, uy, w in lampy + [(x, y, 0, 8.6, 0, 0, None) for x, y in PLAC]:
-        k = np.clip(.62 / (1 + (X * X + Y * Y) * .012 + (X * X + Y * Y) ** 2 * .00001) - .02, 0, 2) if w is None else np.clip(1 / (1 + (X * X + Y * Y) / (h * h * .9)) ** 1.6 - .012, 0, 1) * (.55 if (x, y) in MASZTY_P1 else 1.25 if w else 1.15); i, j = round(x + ux * 1.5 - teren.X0), round(teren.Y1 - y - uy * 1.5); a, b, c, d = max(0, j - 46), min(H, j + 47), max(0, i - 46), min(W, i + 47)
+        k = np.clip(.62 / (1 + (X * X + Y * Y) * .012 + (X * X + Y * Y) ** 2 * .00001) - .02, 0, 2) if w is None else np.clip(1 / (1 + (X * X + Y * Y) / (h * h * .9)) ** 1.3 - .02, 0, 1) * (.55 if (x, y) in MASZTY_P1 else 1.25 if w else 1.15); i, j = round(x + ux * 1.5 - teren.X0), round(teren.Y1 - y - uy * 1.5); a, b, c, d = max(0, j - 46), min(H, j + 47), max(0, i - 46), min(W, i + 47)
         if a < b and c < d: S[a:b, c:d] += k[a - j + 46:b - j + 46, c - i + 46:d - i + 46]
     S[:2] = S[-2:] = 0; S[:, :2] = S[:, -2:] = 0; Image.fromarray((np.clip(S / 1.6, 0, 1) ** .5 * 255).astype("u1")).save(plik, quality=88)
 if __name__ == "__main__":
