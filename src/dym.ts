@@ -35,7 +35,7 @@ function szum3d() {
 
 export class Dym {
   /** dym jest widoczny (także gdy źródła już zgasły, a chmura się rozwiewa) */
-  widoczny = false; /** ile razy mniejszy obraz dymu niż scena */ podzial = matchMedia('(pointer: coarse)').matches ? 3 : 2; readonly tekstura = { value: null as THREE.Texture | null };
+  widoczny = false; /** ile razy mniejszy obraz dymu niż scena; wśród dymu o jeden więcej, bo tam i tak wszystko jest miękkie */ podzial = matchMedia('(pointer: coarse)').matches ? 3 : 2; readonly tekstura = { value: null as THREE.Texture | null };
   private v = [cel(AW, AH), cel(AW, AH)]; private d = [cel(AW, AH), cel(AW, AH)]; private p = [cel(AW, AH, true), cel(AW, AH, true)]; private w = cel(AW, AH, true); private l = [cel(AW, AH), cel(AW, AH)];
   private obraz = [cel(1, 1), cel(1, 1)]; private quad = new FullScreenQuad(); private zegar = 0; private klatka = 0; private zalegle = 0; private zrodla: Zrodlo[] = []; private pusto = 0; private pierwszy = true;
   private u = { dt: { value: 1 / 60 }, czas: { value: 0 }, tV: { value: null as THREE.Texture | null }, tD: { value: null as THREE.Texture | null }, tP: { value: null as THREE.Texture | null }, tW: { value: null as THREE.Texture | null }, tL: { value: null as THREE.Texture | null },
@@ -104,13 +104,13 @@ export class Dym {
     const u = this.u, [v, d, p, l] = [this.v, this.d, this.p, this.l]; this.zegar += dt; u.dt.value = dt; u.czas.value = this.zegar;
     const pz = this.gz.attributes.position as THREE.BufferAttribute, pi = this.gz.attributes.aI as THREE.BufferAttribute, pb = this.gz.attributes.aB as THREE.BufferAttribute; this.zrodla.forEach((z, i) => { const m = this.moc(z), mig = z.blask < 0 ? (Math.sin(this.zegar * 38 + i * 9) > .55 ? 1 : 0) : .8 + .2 * Math.sin(this.zegar * 23 + i * 5); for (const k of [0, 1]) { pz.setXYZ(i * 2 + k, z.p.x, z.p.y, z.p.z); pi.setXYZW(i * 2 + k, z.dym * m, z.cieplo * m, z.barwnik, z.blask * m * mig); pb.setXY(i * 2 + k, (i * .61803) % 1, k); } }); this.gz.setDrawRange(0, this.zrodla.length * 2); pz.needsUpdate = pi.needsUpdate = pb.needsUpdate = true;
     u.tV.value = v[0].texture; u.tD.value = d[0].texture; this.pass(r, 'wir', this.w); u.tW.value = this.w.texture; this.pass(r, 'ruch', v[1]); v.reverse(); u.tV.value = v[0].texture;
-    u.tP.value = p[0].texture; this.pass(r, 'roz', p[1]); p.reverse(); for (let i = 0; i < 12; i++) { u.tP.value = p[0].texture; this.pass(r, 'cis', p[1]); p.reverse(); } u.tP.value = p[0].texture; this.pass(r, 'rzut', v[1]); v.reverse(); u.tV.value = v[0].texture;
+    u.tP.value = p[0].texture; this.pass(r, 'roz', p[1]); p.reverse(); for (let i = 0; i < 10; i++) { u.tP.value = p[0].texture; this.pass(r, 'cis', p[1]); p.reverse(); } u.tP.value = p[0].texture; this.pass(r, 'rzut', v[1]); v.reverse(); u.tV.value = v[0].texture;
     this.pass(r, 'niesie', d[1]); d.reverse(); const ac = r.autoClear; r.autoClear = false; u.tryb.value = 0; r.setRenderTarget(d[0]); r.render(this.scena, this.kamera); r.autoClear = ac; u.tD.value = d[0].texture;
     u.tL.value = l[0].texture; this.pass(r, 'swiatlo', l[1]); l.reverse(); r.autoClear = false; u.tryb.value = 1; r.setRenderTarget(l[0]); r.render(this.scena, this.kamera); r.autoClear = ac; u.tL.value = l[0].texture;
   }
   /** symulacja i obraz dymu na tle głębi sceny; wynik w `tekstura`: rgb rozproszenie, a przezroczystość */
   rysuj(r: THREE.WebGLRenderer, kam: THREE.PerspectiveCamera, glebia: THREE.Texture, w: number, h: number, dt: number) {
-    const u = this.u, ob = this.obraz, W = Math.max(1, Math.floor(w / this.podzial)), Hh = Math.max(1, Math.floor(h / this.podzial)); if (ob[0].width !== W || ob[0].height !== Hh) { ob.forEach((o) => o.setSize(W, Hh)); u.his.value = 0; }
+    const u = this.u, ob = this.obraz, e = kam.matrixWorld.elements, wsrod = Math.abs(e[12] - O[0] - NX * H / 2) < NX * H / 2 - 12 && e[13] < 34 && e[14] > O[2] + 12 && e[14] < O[2] + NZ * H, dz = this.podzial + (wsrod ? 1 : 0), W = Math.max(1, Math.floor(w / dz)), Hh = Math.max(1, Math.floor(h / dz)); if (ob[0].width !== W || ob[0].height !== Hh) { ob.forEach((o) => o.setSize(W, Hh)); u.his.value = 0; }
     if (this.pierwszy) { const c = r.getClearColor(new THREE.Color()), a = r.getClearAlpha(); r.setClearColor(0, 0); for (const t of [...this.v, ...this.d, ...this.p, ...this.l]) { r.setRenderTarget(t); r.clear(); } r.setClearColor(c, a); this.pierwszy = false; u.his.value = 0; }
     if (this.zalegle > 0) { for (let s = this.zalegle; s > 0; s -= 1 / 30) this.krok(r, 1 / 30); this.zalegle = 0; u.his.value = 0; } this.krok(r, Math.min(Math.max(dt, 1e-3), 1 / 30));
     if (!this.zrodla.length && (this.pusto += dt) > 45) { this.gas(); return; }

@@ -101,6 +101,9 @@ Punkt odniesienia 51.758950825 N, 19.426292 E; oś boiska obrócona o 130,88° o
 | Furtki boiska treningowego | południowa (dojście z kostki), wschodnia, północno-zachodnia | ortofotomapa, zdjęcia | istnienie średnia, **miejsce co do metra i otwarta południowa przyjęte** |
 | Małe bramki, manekiny i piłki na boisku treningowym | rodzaj ze zdjęć | | **rozstawienie zmyślone** |
 | Krzesełka: osobne oparcie i siedzisko, dwie rury z ocynku, składane siedzisko | oparcie ok. 0,46 × 0,33 m, wierzch na 0,84 m | zdjęcia Nowy Styl Sigma Sport i zdjęcie z trybuny | budowa wysoka, wymiary szacunek |
+| Oprawa „Męczy nas piłka” i dym po niej | południe, sektorówka przy środku trybuny, białe kartony, transparent ok. 60 × 2,5 m | dwa prywatne zdjęcia | układ dobra, wymiary szacunek, liczba świec **przyjęta** |
+| Racowisko nocą | ok. 80 rac na południu | prywatne zdjęcie | wygląd dobra, liczba i miejsca **przyjęte** |
+| Dymy w barwach i stroboskopy | | | **zmyślone** |
 | Rzeźba terenu wokół stadionu | siatka 5 m; pod stadionem, Atlas Areną i al. Unii wyrównana do płaszczyzny | numeryczny model terenu GUGiK, usługa punktowa | wysoka poza częścią wyrównaną; nasyp kolejowy wygładzony |
 | Tory, perony, wiadukty, jezdnie i ścieżki przy dworcu Łódź Kaliska | | OpenStreetMap, ortofotomapa | przebieg wysoka, szerokości i przekroje szacunek |
 | Bramki trakcyjne | miejsca z ortofotomapy, cztery ostatnie przybliżone | ortofotomapa | miejsce dobra, budowa szacunek |
