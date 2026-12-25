@@ -48,7 +48,7 @@ async function start() {
   const przyciski = () => { $$('[data-tryb]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tryb === kam.tryb && kam.tryb !== 'miejsce'))); $$('[data-pora]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pora === swiatlo.pora))); $('[data-prz=kibice]').setAttribute('aria-pressed', String(kibice.mesh.visible)); $('[data-prz=pokaz]').setAttribute('aria-pressed', String(pokaz)); $('[data-prz=oprawa]').setAttribute('aria-pressed', String(zOprawa)); $('[data-etap]').textContent = pelny ? 'Etap 2015' : 'Zbuduj resztę'; };
   function pora(p: Pora) {
     swiatlo.ustaw(p); const noc = p === 'noc'; U.uNoc.value = noc ? 1 : 0; U.uSun.value.copy(swiatlo.slonce.position).normalize(); U.uSunColor.value.copy(swiatlo.slonce.color).multiplyScalar(swiatlo.slonce.intensity);
-    otoczenie.ustaw(noc, new THREE.Color(noc ? 0x0d1424 : p === 'zachod' ? 0x8a7d8c : 0x9fb6cc).multiplyScalar(noc ? 1.2 : 1.15)); postfx.setBeams(swiatlo.beams()); postfx.haze = noc ? .00026 : 0; postfx.bloom = noc ? .55 : p === 'zachod' ? .22 : .08;
+    otoczenie.ustaw(noc, new THREE.Color(noc ? 0x10110f : p === 'zachod' ? 0x8a7d8c : 0x9fb6cc).multiplyScalar(noc ? 1.2 : 1.15)); postfx.setBeams(swiatlo.beams()); postfx.haze = noc ? .00026 : 0; postfx.bloom = noc ? .55 : p === 'zachod' ? .22 : .08;
     const kl = noc ? new THREE.Color(1.2, 1.22, 1.27) : p === 'zachod' ? new THREE.Color(.62, .5, .46) : new THREE.Color(.82, .84, .88); kibice.swiatlo(kl); oprawa.swiatlo(kl); swiatloDymu(); przyciski();
   }
   /** dym dostaje słońce tej pory, a nocą jupitery znad boiska (przy racowisku słabsze: aparat przymyka się do blasku rac) */

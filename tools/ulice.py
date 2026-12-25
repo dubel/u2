@@ -106,18 +106,19 @@ def trasy():
     for c in sorted(lan, key=dl)[-2:]: out.append({"p": z3(c, teren.z), "pasy": [[1, -1.7], [1, 1.8]], "v": 16, "co": 58})
     print("trasy", [(len(o["p"]), o["p"][0], o["p"][-1]) for o in out]); return out
 def swiatlo(plik, lampy):
-    """mapa świateł latarni na gruncie, 1 px = 1 m, obszar terenu"""
+    """mapa świateł na gruncie, 1 px = 1 m, obszar terenu: R latarnie sodowe, G białe maszty parkingów (zdjęcie nocne z drona)"""
     import numpy as np
     from PIL import Image
-    W, H = teren.X1 - teren.X0, teren.Y1 - teren.Y0; S = np.zeros((H, W)); Y, X = np.mgrid[-46:47, -46:47]
+    W, H = teren.X1 - teren.X0, teren.Y1 - teren.Y0; S, B = np.zeros((H, W)), np.zeros((H, W)); Y, X = np.mgrid[-46:47, -46:47]
     import json
     PLAC = [tuple(q[:2]) for q in json.load(open(geo.ROOT + "/public/assets/stadion.json"))["lampy"]] + [tuple(q) for q in strefa.latarnie()]
     # oprawy pod okapem dworca i wzdłuż pawilonu przy al. Unii (położenie umowne)
     lampy = lampy + [(x, y, 0, 6., 0, 0, False) for x, y in WEJSCIA]
     for x, y, _, h, ux, uy, w in lampy + [(x, y, 0, 8.6, 0, 0, None) for x, y in PLAC]:
         k = np.clip(.62 / (1 + (X * X + Y * Y) * .012 + (X * X + Y * Y) ** 2 * .00001) - .02, 0, 2) if w is None else np.clip(1 / (1 + (X * X + Y * Y) / (h * h * .9)) ** 1.3 - .02, 0, 1) * (.55 if (x, y) in MASZTY_P1 else 1.25 if w else 1.15); i, j = round(x + ux * 1.5 - teren.X0), round(teren.Y1 - y - uy * 1.5); a, b, c, d = max(0, j - 46), min(H, j + 47), max(0, i - 46), min(W, i + 47)
-        if a < b and c < d: S[a:b, c:d] += k[a - j + 46:b - j + 46, c - i + 46:d - i + 46]
-    S[:2] = S[-2:] = 0; S[:, :2] = S[:, -2:] = 0; Image.fromarray((np.clip(S / 1.6, 0, 1) ** .5 * 255).astype("u1")).save(plik, quality=88)
+        if a < b and c < d: (B if (x, y) in MASZTY_P1 or w is None and x < 60 else S)[a:b, c:d] += k[a - j + 46:b - j + 46, c - i + 46:d - i + 46]
+    def kanal(M): M[:2] = M[-2:] = 0; M[:, :2] = M[:, -2:] = 0; return Image.fromarray(((np.clip(M / 1.6, 0, 1) ** .5 * 63).round() * 4).astype("u1"))
+    Image.merge("RGB", [kanal(S), kanal(B), Image.new("L", (W, H), 0)]).save(plik, lossless=True, quality=90, method=6)
 if __name__ == "__main__":
     from PIL import Image
     K = maluj(teren.X0, teren.Y1, teren.X1 - teren.X0, teren.Y1 - teren.Y0, 2); Image.merge("RGB", K).save(sys.argv[1]); L = latarnie(); print("lampy", len(L)); trasy(); swiatlo(sys.argv[2], L)

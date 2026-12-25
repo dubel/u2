@@ -19,7 +19,7 @@ for a, b, c, d, h, k in D["budynki"].values():
     bud.append((round(x * 4), round(y * 4), round(min(w, 300) * 10), round(min(l, 300) * 10), round(h * 10), t))
     if t in (0, 2, 3): swi.append((round(x * 4 + w * 2.6), round(y * 4 - l * 2.2), 3))      # latarnia osiedlowa przy budynku (położenie umowne)
     if h > 62: swi.append((round(x * 4), round(y * 4), 1000 + round(h)))      # czerwone światło przeszkodowe na wysokości h
-kr = {"motorway": 45, "trunk": 45, "primary": 38, "secondary": 40, "tertiary": 48}
+kr = {"motorway": 45, "trunk": 26, "primary": 24, "secondary": 32, "tertiary": 48}
 for k, g in D["arterie"]:
     p = [geo.to_scene(*q) for q in g]; s = 0.0
     for a, b in zip(p[:-1], p[1:]):

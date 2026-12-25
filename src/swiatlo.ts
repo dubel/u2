@@ -17,8 +17,8 @@ const PORY: Record<Pora, Ustaw> = {
     zenit: 0x2f6fbd, horyzont: 0xc6dcf0, przySloncu: 0xffffff, chmury: 0.52, chmuraJasna: 0xffffff, chmuraCien: 0x9db2c6, gwiazdy: 0, niebo: 1.0 },
   zachod: { slonce: kierunek(292, 7.5), barwa: 0xffb074, moc: 4.2, env: 1.5, ekspozycja: 1.05, mgla: 0xcfae9f, gestosc: 0.0008,
     zenit: 0x35507f, horyzont: 0xe9b79c, przySloncu: 0xffc37a, chmury: 0.6, chmuraJasna: 0xffb48a, chmuraCien: 0x6d5b78, gwiazdy: 0, niebo: 0.8 },
-  noc: { slonce: kierunek(160, 38), barwa: 0x9fb8ff, moc: 0.14, env: 0.55, ekspozycja: 0.84, mgla: 0x0a0f1a, gestosc: 0.0011,
-    zenit: 0x03040a, horyzont: 0x11131b, przySloncu: 0x141a28, chmury: 0.35, chmuraJasna: 0x18181c, chmuraCien: 0x08090d, gwiazdy: 1, niebo: 1 }
+  noc: { slonce: kierunek(160, 38), barwa: 0x9fb8ff, moc: 0.14, env: 0.55, ekspozycja: 0.84, mgla: 0x0a0a0c, gestosc: 0.0011,
+    zenit: 0x030306, horyzont: 0x0c0c0f, przySloncu: 0x141a28, chmury: 0.35, chmuraJasna: 0x18181c, chmuraCien: 0x08090d, gwiazdy: 1, niebo: 1 }
 };
 
 /** Niebo, słońce ze statycznym cieniem, cztery grupy naświetlaczy z cieniem, IBL z własnego nieba. */
@@ -47,7 +47,7 @@ export class Swiatlo {
           vec3 k = mix(horyzont, zenit, pow(1.0 - exp(-3.2*y), 1.15));
           k = mix(k, przy, .55 * pow(c, 6.0) * (1.0 - y)); k += przy * (.35 * pow(c, 90.0));
           // łuna nad miastem: najmocniejsza na wschodzie, nad centrum; gwiazdy rysuje src/miasto.ts z katalogu
-          if (gwiazdy > 0.0) { float m = .5 + .5 * dot(normalize(v.xz + 1e-4), vec2(.961, -.278)); k += gwiazdy * vec3(.052, .032, .015) * (.16 + .84 * m * m) * (exp(-y * 11.) + .13 * exp(-y * 3.)); }
+          if (gwiazdy > 0.0) { float m = .5 + .5 * dot(normalize(v.xz + 1e-4), vec2(.961, -.278)); k += gwiazdy * vec3(.030, .020, .011) * (.16 + .84 * m * m) * (exp(-y * 16.) + .10 * exp(-y * 4.)); }
           if (v.y > 0.015) {
             vec2 p = v.xz / (v.y + .12) * 1.15 + vec2(czas*.004, 3.0);
             float m = fbm(p), m2 = fbm(p + sun.xz * .16);
