@@ -78,7 +78,8 @@ def maska(plik, atlas):
     import ulice
     from PIL import ImageChops, ImageFilter
     jest = ImageChops.lighter(ImageChops.lighter(*K[:2]), K[2]); T = ulice.maluj(-HALF, HALF, 2 * HALF, 2 * HALF, s); kostka = K[0]; K = [Image.composite(a, b, jest) for a, b in zip(K, T)]
-    im = Image.merge("RGB", [k.filter(ImageFilter.GaussianBlur(2.6)) for k in K]).resize((3072, 3072), Image.BOX)      # miękka krawędź 0,5 m: próg w shaderze daje z niej gładką linię bez schodków; im.save(plik, lossless=True, quality=70); return kostka.resize((1400, 1400))
+    im = Image.merge("RGB", [k.filter(ImageFilter.GaussianBlur(2.0)) for k in K]).resize((3072, 3072), Image.BOX)      # miękka krawędź 0,5 m: próg w shaderze daje z niej gładką linię bez schodków
+    im.point(lambda v: min(255, round(v / 16) * 16)).save(plik, lossless=True, quality=90, method=6); return kostka.resize((1400, 1400))      # bezstratnie: podpróbkowanie barw mieszałoby kanały
 
 def buduj(K, tab):
     """oznakowanie i obiekty; K = kit, tab = tablica z atlasu"""

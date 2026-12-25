@@ -75,7 +75,7 @@ for str_, odl, krok, y0, a, b in ((-1, 8.6, 9, 138, .92, 1.22), (1, 7.2, 8, 112,
         y += rnd.uniform(-1.6, 1.6); x = strefa.unii_x(y) + str_ * odl + rnd.uniform(-1, 1)
         if x < H - 5 and not twardo(x, y) and all(abs(t[0] - x) + abs(t[1] - y) > 4.6 for t in trees[-900:]): add(x, y, rnd.uniform(a, b))
 lampy = ulice.latarnie(); ulice.swiatlo(A + "swiatla.webp", lampy); teren.zapisz(A + "teren.bin")
-_k = ulice.maluj(teren.X0, teren.Y1, teren.X1 - teren.X0, teren.Y1 - teren.Y0, 8); Image.merge("RGB", [k.filter(ImageFilter.GaussianBlur(2.4)) for k in _k]).resize((2048, 2500), Image.BOX).save(A + "nawierzchnie_daleko.webp", quality=84)
+_k = ulice.maluj(teren.X0, teren.Y1, teren.X1 - teren.X0, teren.Y1 - teren.Y0, 8); Image.merge("RGB", [k.filter(ImageFilter.GaussianBlur(2.0)) for k in _k]).resize((2048, 2500), Image.BOX).point(lambda v: min(255, round(v / 16) * 16)).save(A + "nawierzchnie_daleko.webp", lossless=True, quality=90, method=6)
 _L = np.array([[q[0], q[1]] for q in lampy] + strefa.latarnie() + [q[:2] for q in json.load(open(A + "stadion.json"))["lampy"]], "f4")      # światło latarni na koronach
 for t in trees:
     w = float((1 / (1 + ((_L[:, 0] - t[0]) ** 2 + (_L[:, 1] - t[1]) ** 2) / 90) ** 1.6).sum())

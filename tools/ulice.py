@@ -13,7 +13,7 @@ DROGI = [(i, t, g) for i, t, g in UL if t.get("highway") in JEZDNIE]
 def _naw(t, dom):
     s = t.get("surface", ""); return {"asphalt": "asfalt", "concrete": "plyty", "sett": "kostka", "paving_stones": "kostka", "fine_gravel": "tluczen", "gravel": "tluczen", "compacted": "tluczen", "ground": "tluczen", "dirt": "tluczen", "grass": "trawa"}.get(s, dom)
 POLUDNIE = [(teren.X0, teren.Y0), (teren.X1, teren.Y0), (teren.X1, teren.Y1), (230, 460)] + [(strefa.unii_x(y) + 3, y) for y in range(450, -160, -10)] + [(52, -175), (30, -240), (18, -272), (-60, -318), (-160, -286), (-262, -166), (-420, -110)]      # tło trawiaste zamiast rozmytej ortofotomapy
-PLAC_DWORCA = [(66, -180), (79, -186), (66, -233), (80, -238), (62, -286), (36, -284), (52, -222), (60, -196)]      # czerwona kostka przed pawilonem przy al. Unii (Street View); barwę nadaje shader gruntu
+PLAC_DWORCA = [(66, -180), (79, -186), (66, -233), (73, -240), (54, -286), (36, -284), (52, -222), (60, -196)]      # czerwona kostka przed pawilonem przy al. Unii (Street View); barwę nadaje shader gruntu
 def maluj(x0, y1, wx, wy, s):
     """trzy obrazy L (R, G, B) prostokąta od lewego górnego rogu (x0, y1), s pikseli na metr"""
     from PIL import Image, ImageDraw
