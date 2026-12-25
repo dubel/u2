@@ -7,6 +7,7 @@ import { U, wczytajStadion, type Opisy } from './stadion';
 import { Krzesla, wczytajMiejsca } from './krzesla';
 import { Kibice } from './kibice';
 import { TELEFON } from './tekstury';
+import { diag, diagUtrata } from './diag';
 import { Oprawa, WARIANTY, type Wariant } from './oprawa';
 import { wczytajOtoczenie } from './otoczenie';
 import { Kamera, type Tryb } from './kamera';
@@ -20,7 +21,7 @@ renderer.toneMapping = THREE.NeutralToneMapping; renderer.shadowMap.enabled = tr
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, .15, 9000), postfx = new PostFX(renderer, scene, camera), jakosc = new AdaptiveScale(), gpu = new GpuTimer(renderer.getContext() as WebGL2RenderingContext);
 postfx.grain = .012; const stalaSkala = Number(Q.get('skala')) || 0;
 function rozmiar() {
-  const w = innerWidth, h = innerHeight, s = (stalaSkala || jakosc.scale) * Math.min(devicePixelRatio, Math.sqrt((TELEFON ? 2.2e6 : 3.0e6) / (w * h)));
+  const w = innerWidth, h = innerHeight, s = (stalaSkala || jakosc.scale) * Math.min(devicePixelRatio, Math.sqrt((TELEFON ? 1.6e6 : 3.0e6) / (w * h)));
   renderer.setPixelRatio(1); renderer.setSize(Math.round(w * s), Math.round(h * s), false); postfx.setSize(renderer.domElement.width, renderer.domElement.height); camera.aspect = w / h; camera.updateProjectionMatrix();
 }
 addEventListener('resize', rozmiar);
@@ -31,6 +32,7 @@ let podpT = 0; function podpowiedz(t: string, ms = 4500) { const e = $('#podp');
 // ze zwolnionych bitmap. Dlatego strona wczytuje się od nowa w tym samym widoku. Druga utrata w ciągu minuty: komunikat zamiast pętli.
 let zapisz: (() => object) | null = null;
 canvas.addEventListener('webglcontextlost', () => {
+  if (Q.has('diag')) { diagUtrata(); return; }
   if (zapisz) sessionStorage.setItem('sk-stan', JSON.stringify(zapisz())); const teraz = Date.now(), pierwsza = teraz - Number(sessionStorage.getItem('sk-utrata') ?? 0) > 60000; sessionStorage.setItem('sk-utrata', String(teraz));
   if (!pierwsza) { const s = $('#start'); s.classList.remove('gotowe'); $('#etapw').textContent = 'Przeglądarce zabrakło pamięci graficznej. Zamknij inne karty i dotknij ekranu, żeby wczytać ponownie.'; s.addEventListener('click', () => location.reload()); return; }
   if (!document.hidden) location.reload(); else document.addEventListener('visibilitychange', () => location.reload(), { once: true });
@@ -47,6 +49,8 @@ async function start() {
   let pokaz = false, zOprawa = false, pelny = true, budowa: number | null = null;
   const przyciski = () => { $$('[data-tryb]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tryb === kam.tryb && kam.tryb !== 'miejsce'))); $$('[data-pora]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pora === swiatlo.pora))); $('[data-prz=kibice]').setAttribute('aria-pressed', String(kibice.mesh.visible)); $('[data-prz=pokaz]').setAttribute('aria-pressed', String(pokaz)); $('[data-prz=oprawa]').setAttribute('aria-pressed', String(zOprawa)); $('[data-etap]').textContent = pelny ? 'Etap 2015' : 'Zbuduj resztę'; };
   function pora(p: Pora) {
+    // Noc ma inne lampy, więc każdy materiał dostaje drugi program. Na telefonie programy poprzedniej pory są zwalniane, bo razem było ich ponad 460.
+    if (TELEFON && swiatlo.noc !== (p === 'noc')) scene.traverse((o) => { for (const m of [(o as THREE.Mesh).material ?? []].flat()) if ((m as THREE.MeshStandardMaterial).isMeshStandardMaterial) m.dispose(); });
     swiatlo.ustaw(p); const noc = p === 'noc'; U.uNoc.value = noc ? 1 : 0; U.uSun.value.copy(swiatlo.slonce.position).normalize(); U.uSunColor.value.copy(swiatlo.slonce.color).multiplyScalar(swiatlo.slonce.intensity);
     otoczenie.ustaw(noc, new THREE.Color(noc ? 0x10110f : p === 'zachod' ? 0x8a7d8c : 0x9fb6cc).multiplyScalar(noc ? 1.2 : 1.15)); postfx.setBeams(swiatlo.beams()); postfx.haze = noc ? .00026 : 0; postfx.bloom = noc ? .55 : p === 'zachod' ? .22 : .08;
     const kl = noc ? new THREE.Color(1.2, 1.22, 1.27) : p === 'zachod' ? new THREE.Color(.62, .5, .46) : new THREE.Color(.82, .84, .88); kibice.swiatlo(kl); oprawa.swiatlo(kl); swiatloDymu(); przyciski();
@@ -109,6 +113,7 @@ async function start() {
     U.uPokaz.value += ((pokaz ? 1 : 0) - U.uPokaz.value) * Math.min(1, dt * 3);
     swiatlo.niebo.material.uniforms.czas.value = zegar; stadion.tik(zegar, dt); krzesla.update(camera.position); otoczenie.auta.tik(dt, camera); otoczenie.px.value = renderer.domElement.height / 900; oprawa.px = renderer.domElement.height; if (kibice.mesh.visible) kibice.update(dt); if (oprawa.grupa.visible) oprawa.update(dt); kam.glebia(); camera.updateMatrixWorld(); renderer.info.reset(); gpu.begin(); postfx.render(dt); gpu.end();
   }
+  if (Q.has('diag')) void diag({ noc: () => pora('noc'), kibice: () => tlum(true), oprawa: () => zOprawy(true), oprawaObiekt: oprawa, renderer });
   requestAnimationFrame(klatka); $('#start').classList.add('gotowe'); otoczenie.doostrz(renderer).catch(() => {});   // bez sieci zostaje wersja 1024 px
   if (import.meta.env.DEV || Q.has('debug')) Object.assign(window, { SK: { wybor3d, oprawa, otoczenie, zOprawy, THREE, scene, camera, kam, krzesla, kibice, swiatlo, stadion, U, pora, tlum, etap, usiadz, trasa, opisy, gpu, renderer, info: () => ({ calls: renderer.info.render.calls, tri: renderer.info.render.triangles }), widok: (p: number[], c: number[], f = 50) => { kam.ustaw('orbita'); kam.orbita.enabled = false; camera.fov = f; camera.updateProjectionMatrix(); camera.position.set(p[0], p[1], p[2]); kam.orbita.target.set(c[0], c[1], c[2]); camera.lookAt(c[0], c[1], c[2]); }, gotowe: true } });
 }

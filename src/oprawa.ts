@@ -37,7 +37,7 @@ const WSZYSTKIE: Record<Wariant, Opis> = {
 export const WARIANTY = (TELEFON ? Object.fromEntries(Object.entries(WSZYSTKIE).filter(([, o]) => !o.zrodla)) : WSZYSTKIE) as Record<Wariant, Opis>;
 export class Oprawa {
   readonly grupa = new THREE.Group(); gotowe = false; private cel = 0; wariant: Wariant = 'otwarcie'; dym: Dym | null = null; private zrodla: Zrodlo[] = []; private m!: Miejsca; private tekstury = new Map<string, THREE.Texture>();
-  private kart!: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>; private pl!: THREE.Mesh; private tr!: THREE.Mesh; private ogien!: THREE.Points;
+  kart!: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>; pl!: THREE.Mesh; private tr!: THREE.Mesh; private ogien!: THREE.Points;
   private u = { uTime: { value: 0 }, uJest: { value: 0 }, uSwiatlo: { value: new THREE.Color(1, 1, 1) }, tP: { value: null as THREE.Texture | null }, tT: { value: null as THREE.Texture | null }, uPx: { value: 900 }, uRace: U.uRace, uRaceKol: U.uRaceKol, uRaceI: U.uRaceI };
   constructor() { this.grupa.visible = false; }
   async wczytaj(m: Miejsca) {
@@ -81,7 +81,7 @@ export class Oprawa {
   /** przygotowuje wariant: kartony, płachtę, transparent i źródła dymu */
   async wybierz(w: Wariant, dymMozliwy = true) {
     const o = WARIANTY[w], [p, t] = await Promise.all([o.plachta ? this.tekstura(o.plachta) : null, o.transparent ? this.tekstura(o.transparent) : null]); this.wariant = w; if (p) this.u.tP.value = p; if (t) this.u.tT.value = t; this.pl.visible = !!p; this.tr.visible = !!t;
-    this.kartony(o.karton); this.kart.visible = this.kart.geometry.instanceCount > 0; this.zrodla = o.zrodla?.(this.m) ?? []; this.u.uJest.value = 0; if (!dymMozliwy) this.zrodla = []; if (this.zrodla.length) this.dym ??= new Dym(); this.dym?.ustaw([]);
+    this.kartony(o.karton); this.kart.visible = this.kart.geometry.instanceCount > 0; this.zrodla = o.zrodla?.(this.m) ?? []; this.u.uJest.value = 0; if (!dymMozliwy) this.zrodla = []; this.ogien.visible = this.zrodla.length > 0; if (this.zrodla.length) this.dym ??= new Dym(); this.dym?.ustaw([]);
   }
 
   pokaz(on: boolean) { this.cel = on ? 1 : 0; if (on) this.grupa.visible = true; if (this.zrodla.length) this.dym?.ustaw(on ? this.zrodla : []); }

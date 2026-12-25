@@ -63,7 +63,7 @@ export class Swiatlo {
     Object.assign(s.shadow.camera, { left: -135, right: 135, top: 135, bottom: -135, near: 10, far: 620 }); scene.add(s, s.target);
     for (const [x, z] of [[43, -34], [43, 34], [-38.5, -34], [-38.5, 34]]) {
       const l = new THREE.SpotLight(0xf2f6ff, 0, 0, 1.13, 0.95, 2); l.position.set(x, 26.6, z); l.target.position.set(-x * 0.62, 0, z * 0.86);
-      l.castShadow = true; l.shadow.mapSize.setScalar(TELEFON ? 1536 : 2048); l.shadow.bias = -0.0006; l.shadow.normalBias = 0.08; l.shadow.camera.near = 1.5; l.shadow.camera.far = 170; l.shadow.autoUpdate = false; l.visible = false;
+      l.castShadow = true; l.shadow.mapSize.setScalar(TELEFON ? 1024 : 2048); l.shadow.bias = -0.0006; l.shadow.normalBias = 0.08; l.shadow.camera.near = 1.5; l.shadow.camera.far = 170; l.shadow.autoUpdate = false; l.visible = false;
       this.reflektory.push(l); scene.add(l, l.target);
     }
     scene.add(this.odbicie); scene.fog = new THREE.FogExp2(0xffffff, 0.001);

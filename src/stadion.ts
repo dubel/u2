@@ -214,7 +214,8 @@ export function latka(m: THREE.MeshStandardMaterial, o: { wzor?: string; po?: st
           ${o.budowa ? 'e += vec3(1., .10, .08) * 3. * smoothstep(1.1, 0., abs(uBudowa - w.y)) * step(uBudowa, 40.);' : ''} totalEmissiveRadiance += e; }`)
       .replace('#include <lights_fragment_begin>', SWIATLA).replace('#include <aomap_fragment>', `{ float nk = mix(1., niecka(vSwiat, normalize(vNorm) * (gl_FrontFacing ? 1. : -1.)), uNoc); reflectedLight.indirectDiffuse *= vAo * nk; nk *= mix(1., nk * smoothstep(60., 46., odNiecki(vSwiat)), uNoc); reflectedLight.directDiffuse *= nk; reflectedLight.directSpecular *= nk; reflectedLight.indirectSpecular *= mix(1., nk, .6); } reflectedLight.indirectSpecular *= mix(vAo * vAo, vAo, .3);${o.cien ? ' { float ch = mix(cienHal(vSwiat)' + (o.trening ? ' * (vNorm.y > .9 && vSwiat.y < .3 ? cienBand(vSwiat) : 1.)' : '') + ', 1., uNoc); reflectedLight.directDiffuse *= ch; reflectedLight.directSpecular *= ch; }' : ''}${o.wnetrze ? ' reflectedLight.directDiffuse *= 0.; reflectedLight.directSpecular *= 0.;' : ''}`);
   };
-  m.customProgramCacheKey = () => `sk-${o.klucz}-${o.budowa ? 1 : 0}${o.cien ? 'c' : ''}${o.trening ? 't' : ''}${o.ulica ? 'u' : ''}`;
+  // klucz z treści dopisków, nie z nazwy materiału: materiały o tym samym kodzie dzielą jeden program (`klucz` rozróżnia te, którym ktoś dokleja kod po latka())
+  const klucz = 'sk-' + JSON.stringify(o); m.customProgramCacheKey = () => klucz;
   return m;
 }
 
@@ -346,7 +347,7 @@ export async function wczytajStadion(opisy: Opisy, onProgress: (f: number) => vo
     else if (nazwa === 'Banda' || nazwa === 'Telebim') {
       const x = nazwa === 'Banda' ? bandy() : telebim(); if (nazwa === 'Banda') { x.repeat.set(1 / 33, 1 / 0.95); pasy.push(x); }
       m = new THREE.MeshBasicMaterial({ map: x, color: new THREE.Color(0.75, 0.75, 0.75) });
-    } else { const { wzor, po, ...p } = MATY[nazwa] ?? { color: 0xff00ff }; if (!MATY[nazwa] && !nazwa.startsWith('Kolizja')) console.warn('brak materiału', nazwa); m = latka(new THREE.MeshStandardMaterial(p), { wzor, po, budowa, wnetrze: nazwa.startsWith('Wn_'), cien: /^(At_(?!Dach|Swietlik|Obrobka)|Tr_)/.test(nazwa), trening: /^Tr_/.test(nazwa), lampy: !/^(Wn_|Ok_|At_|Ha_|Ks_|Tr_|Pl_|Szklo|Fasada|Lampa|Reflektor|Flaga)/.test(nazwa), aoWierzch: UV_METRY.test(nazwa), fala: nazwa === 'Flaga', ulica: /^(Stal$|Ok_(?!Swietlowka|Okno|Witryna|Wiata_Spod|Blacha_Spod)|Oznak|Krawez|Zywoplot|Mur$|Pl_|Ks_|Ha_Czerwien|At_(Zaluzja|Okap|Beton))/.test(nazwa), klucz: nazwa }); }
+    } else { const { wzor, po, ...p } = MATY[nazwa] ?? { color: 0xff00ff }; if (!MATY[nazwa] && !nazwa.startsWith('Kolizja')) console.warn('brak materiału', nazwa); m = latka(new THREE.MeshStandardMaterial(p), { wzor, po, budowa, wnetrze: nazwa.startsWith('Wn_'), cien: /^(At_(?!Dach|Swietlik|Obrobka)|Tr_)/.test(nazwa), trening: /^Tr_/.test(nazwa), lampy: !/^(Wn_|Ok_|At_|Ha_|Ks_|Tr_|Pl_|Szklo|Fasada|Lampa|Reflektor|Flaga)/.test(nazwa), aoWierzch: UV_METRY.test(nazwa), fala: nazwa === 'Flaga', ulica: /^(Stal$|Ok_(?!Swietlowka|Okno|Witryna|Wiata_Spod|Blacha_Spod)|Oznak|Krawez|Zywoplot|Mur$|Pl_|Ks_|Ha_Czerwien|At_(Zaluzja|Okap|Beton))/.test(nazwa), klucz: '' }); }
     m.name = nazwa; cache.set(k, m); return m;
   };
   gltf.scene.add(okolica.scene); gltf.scene.updateMatrixWorld(true); const siatki: THREE.Mesh[] = []; gltf.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) siatki.push(o as THREE.Mesh); });
