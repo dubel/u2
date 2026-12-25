@@ -47,17 +47,20 @@ function krzeselko(zajete: boolean, szcz: 0 | 1 | 2) {
     for (const x of [-.205, .205]) { g.rura([[x, .06, -.285], [x, .42, -.235], [x * .97, .60, -.255], [x * .9, .80, -.295]], .0155, szcz === 2 ? 6 : 3); if (szcz === 2) { g.pudlo(x, .40, -.175, .022, .075, .13); g.pudlo(x, .10, -.30, .05, .11, .035); } }
     if (szcz === 2) g.pudlo(0, .085, -.30, .40, .02, .012);
   } else {                                                             // z daleka: ścięte narożniki oparcia i siedzisko z ciemną szczeliną między nimi
-    const wiel = (p: [number, number, number][], n: [number, number, number], ao: number[]) => { const b = g.p.length / 3; p.forEach((q, i) => { g.p.push(...q); g.n.push(...n); g.s.push(0, ao[i]); }); for (let i = 1; i < p.length - 1; i++) g.ix.push(b, b + i, b + i + 1); };
+    const wiel = (p: [number, number, number][], n: [number, number, number], ao: number[], metal = 0) => { const b = g.p.length / 3; p.forEach((q, i) => { g.p.push(...q); g.n.push(...n); g.s.push(metal, ao[i]); }); for (let i = 1; i < p.length - 1; i++) g.ix.push(b, b + i, b + i + 1); };
     const w = .23, o: [number, number, number][] = [[-w, .52, -.19], [w, .52, -.19], [w, .77, -.235], [w * .72, .84, -.26], [-w * .72, .84, -.26], [-w, .77, -.235]]; wiel(o, [0, .19, .98], [.62, .62, .95, 1, 1, .95]); wiel(o.map(([x, y, z]) => [x, y, z - .025] as [number, number, number]).reverse(), [0, -.19, -.98], [.7, .75, .75, .7, .45, .45]);
     const q = ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([u, v]) => { const a = siedzisko(u, v); a[0] = u * (v > 0 ? .19 : .215); return a; }); if (zajete) wiel(q, [0, 1, .06], [.8, .8, 1, 1]); else { wiel(q, [0, -.43, .90], [.42, .42, .9, .9]); wiel([...q].reverse(), [0, .43, -.90], [.8, .8, .4, .4]); }
+    for (const x of [-.205, .205]) { const l: [number, number, number][] = [[x - .017, .06, -.285], [x + .017, .06, -.285], [x + .017, .56, -.25], [x - .017, .56, -.25]]; wiel(l, [0, 0, 1], [.55, .55, .9, .9], 1); wiel([...l].reverse(), [0, 0, -1], [.9, .9, .55, .55], 1); }      // nogi: bez nich dalekie rzędy wiszą w powietrzu
   }
   return g.geo();
 }
 /** materiał krzesełek; `daleko`: egzemplarze w promieniu R od punktu uOko chowają się, bo stoją tam dokładne */
-const R = 22, RH = 7, OKO = { value: new THREE.Vector3(1e9, 0, 0) };
+const R = 22, PAS = 6, RH = 7, OKO = { value: new THREE.Vector3(1e9, 0, 0) };
+/** granica dokładnej bryły, inna dla każdego egzemplarza, żeby przejście nie rysowało łuku; ten sam wzór w shaderze (fala trójkątna, więc bez skoków przy różnej dokładności) */
+const promien = (x: number, z: number) => { const f = x * 1.37 + z * 2.11; return R - PAS * Math.abs((f - Math.floor(f)) * 2 - 1); };
 function tworzywo(budowa: boolean, daleko: boolean) {
-  const m = latka(new THREE.MeshStandardMaterial({ roughness: daleko ? .5 : .33 }), { klucz: `krzeslo${budowa}${daleko}`, budowa, lampy: true, wzor: 'alb = mix(alb * vColor.rgb, vec3(.42, .44, .45), vS.x) * vS.y;' }), o = m.onBeforeCompile;
-  m.onBeforeCompile = (s, r) => { o.call(m, s, r); s.uniforms.uOko = OKO; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aS; varying vec2 vS; uniform vec3 uOko;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvS = aS;${daleko ? ` { vec3 d = instanceMatrix[3].xyz - uOko; if (dot(d, d) <= ${R * R}.) transformed = vec3(0.); }` : ''}`);
+  const m = latka(new THREE.MeshStandardMaterial({ roughness: daleko ? .42 : .33 }), { klucz: `krzeslo${budowa}${daleko}`, budowa, lampy: true, wzor: 'alb = mix(alb * vColor.rgb, vec3(.42, .44, .45), vS.x) * vS.y;' }), o = m.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => { o.call(m, s, r); s.uniforms.uOko = OKO; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aS; varying vec2 vS; uniform vec3 uOko;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvS = aS;${daleko ? ` { vec3 d = instanceMatrix[3].xyz - uOko; float r = ${R}. - ${PAS}. * abs(fract(instanceMatrix[3].x * 1.37 + instanceMatrix[3].z * 2.11) * 2. - 1.); if (dot(d, d) <= r * r) transformed = vec3(0.); }` : ''}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vS;'); };
   return m;
 }
@@ -89,7 +92,7 @@ export class Krzesla {
   /** krzesełka do 22 m od kamery: pełna bryła ze stelażem, w tym do 7 m gęstsza siatka */
   update(oko: THREE.Vector3) {
     if (oko.distanceToSquared(this.ostatnio) < 4) return; this.ostatnio.copy(oko); OKO.value.copy(oko); const p = this.m.poz, M = new THREE.Matrix4(), q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1), Y = new THREE.Vector3(0, 1, 0), c = new THREE.Color(), n = [0, 0]; let t = 0;
-    for (let i = 0; i < this.m.n; i++) { const k = i * 4, dx = p[k] - oko.x, dz = -p[k + 1] - oko.z, dy = p[k + 2] - oko.y, d = dx * dx + dy * dy + dz * dz; if (d > R * R) continue; if (!this.etapN && !zachod(this.m.dane[k + 1])) continue; const s = d < RH * RH && n[1] < 400 ? 1 : 0, im = this.blisko[s]; if (n[s] >= im.instanceMatrix.count) continue;
+    for (let i = 0; i < this.m.n; i++) { const k = i * 4, dx = p[k] - oko.x, dz = -p[k + 1] - oko.z, dy = p[k + 2] - oko.y, d = dx * dx + dy * dy + dz * dz; if (d > R * R || d > promien(p[k], -p[k + 1]) ** 2) continue; if (!this.etapN && !zachod(this.m.dane[k + 1])) continue; const s = d < RH * RH && n[1] < 400 ? 1 : 0, im = this.blisko[s]; if (n[s] >= im.instanceMatrix.count) continue;
       this.macierz(i, M, q, P, S, Y); im.setMatrixAt(n[s], M); im.setColorAt(n[s]++, c.fromArray(this.etapN ? this.kol : this.kol15, i * 3)); if (t < 2600) { this.tab.im.setMatrixAt(t, M); this.tab.nr.setX(t++, this.m.bilet[k + 2]); } }
     this.blisko.forEach((im, s) => { im.count = n[s]; im.instanceMatrix.needsUpdate = true; im.instanceColor!.needsUpdate = true; }); this.tab.im.count = t; this.tab.im.instanceMatrix.needsUpdate = this.tab.nr.needsUpdate = true;
   }
