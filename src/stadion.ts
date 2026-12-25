@@ -134,7 +134,8 @@ const WSPOLNE = /* glsl */`
   float fuga(float x, float s) { float a = abs(fract(x) - .5), f = fwidth(x) * .75; return smoothstep(.5 - s - f, .5 - s + f, a) * clamp(1. - fwidth(x) * 1.4, 0., 1.); }
   float beton(vec3 w, vec3 n) { vec2 p = abs(n.y) > .5 ? w.xz : (abs(n.x) > abs(n.z) ? w.zy : w.xy); float d = dot(texture2D(tBeton, p / 2.4).rgb, vec3(.333)); return mix(d * 1.35, .62, .25) + .22 * (szum(p * .35) - .5) - (abs(n.y) < .5 ? .10 * szum(vec2(p.x * 3., p.y * .25)) : 0.); }
   // światło odbite w niecce stadionu nie dochodzi nocą na dach ani na okolicę (zdjęcie z drona: dach z góry prawie czarny)
-  float niecka(vec3 w, vec3 n) { vec2 q = abs(w.xz) - vec2(32., 52.2); float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - 10.; return mix(1., .13, max(smoothstep(31., 52., d), smoothstep(4., 5.5, w.y - min(1.35 + .39 * max(d, 0.) + .218 * max(d - 8.7, 0.), 12.5)) * smoothstep(-.05, .3, n.y))); }
+  float odNiecki(vec3 w) { vec2 q = abs(w.xz) - vec2(32., 52.2); return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - 10.; }
+  float niecka(vec3 w, vec3 n) { float d = odNiecki(w); return mix(1., .13, max(smoothstep(31., 52., d), smoothstep(4., 5.5, w.y - min(1.35 + .39 * max(d, 0.) + .218 * max(d - 8.7, 0.), 12.5)) * smoothstep(-.05, .3, n.y))); }
   // cień obu hal na otoczeniu bez mapy cieni: bęben z czaszą Atlas Areny i prostopadłościan Sport Areny; 1 = słońce
   float cienHal(vec3 w) { vec3 S = uSun; if (S.y < .02) return 1.; vec2 q = w.xz - vec2(-193.5, 95.); float A = dot(S.xz, S.xz), B = dot(q, S.xz), C = dot(q, q) - 5329., D = B * B - A * C;
     if (D > 0.) { float r = sqrt(D), t0 = max((-B - r) / A, 0.), t1 = (-B + r) / A, y0 = w.y + S.y * t0, y1 = w.y + S.y * t1; if (t1 > 0. && y1 > 11.6 && y0 < 14.4) return 0.; float k = 19. / 5329., b = S.y + 2. * k * B, c = w.y - 33.3 + k * dot(q, q), E = b * b - 4. * k * A * c; if (E > 0. && w.y < 14.) { float t = (-b + sqrt(E)) / (2. * k * A), y = w.y + S.y * t; if (t > 0. && y > 14.4 && t < t1 + 1. && t > t0) return 0.; } }
@@ -179,6 +180,8 @@ const FALA = /* glsl */`
 export const ULICA = /* glsl */`
   uniform sampler2D tSwiatla; uniform vec4 uTeren;
   vec3 ulica(vec3 w, vec3 n) { vec2 u = (vec2(w.x, -w.z) - uTeren.xy) / uTeren.zw; if (uNoc < .5 || any(lessThan(u, vec2(0.))) || any(greaterThan(u, vec2(1.)))) return vec3(0.); float s = texture2D(tSwiatla, u).r; return vec3(1., .50, .15) * s * s * 3.6 * (.55 + .45 * n.y) * exp(-max(w.y - 2.5, 0.) * .16); }`;
+/** lampy three.js z pominięciem jupiterów poza stadionem: cztery odczyty map cieni na piksel, a światło tam nie dochodzi */
+const SWIATLA = THREE.ShaderChunk.lights_fragment_begin.replace(/#pragma unroll_loop_start(\s*for \( int i = 0; i < NUM_SPOT_LIGHTS;[\s\S]*?)#pragma unroll_loop_end/, 'if (odNiecki(vSwiat) < 60.) {\n#pragma unroll_loop_start$1#pragma unroll_loop_end\n}');
 export function latka(m: THREE.MeshStandardMaterial, o: { wzor?: string; po?: string; budowa?: boolean; aoWierzch?: boolean; wnetrze?: boolean; cien?: boolean; lampy?: boolean; trening?: boolean; fala?: boolean; ulica?: boolean; klucz: string }) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
@@ -204,7 +207,7 @@ export function latka(m: THREE.MeshStandardMaterial, o: { wzor?: string; po?: st
           ${o.ulica ? 'e += alb * ulica(w, gl_FrontFacing ? n : -n) * clamp(.3 + vAo, 0., 1.);' : ''}
           ${o.trening ? 'if (uNoc > 0.) e += alb * trLampy(w, gl_FrontFacing ? n : -n) * uNoc * clamp(.35 + vAo, 0., 1.) * 1.0;' : ''}
           ${o.budowa ? 'e += vec3(1., .10, .08) * 3. * smoothstep(1.1, 0., abs(uBudowa - w.y)) * step(uBudowa, 40.);' : ''} totalEmissiveRadiance += e; }`)
-      .replace('#include <aomap_fragment>', `{ float nk = mix(1., niecka(vSwiat, normalize(vNorm) * (gl_FrontFacing ? 1. : -1.)), uNoc); reflectedLight.indirectDiffuse *= vAo * nk; reflectedLight.directDiffuse *= nk; reflectedLight.directSpecular *= nk; reflectedLight.indirectSpecular *= mix(1., nk, .6); } reflectedLight.indirectSpecular *= mix(vAo * vAo, vAo, .3);${o.cien ? ' { float ch = mix(cienHal(vSwiat)' + (o.trening ? ' * (vNorm.y > .9 && vSwiat.y < .3 ? cienBand(vSwiat) : 1.)' : '') + ', 1., uNoc); reflectedLight.directDiffuse *= ch; reflectedLight.directSpecular *= ch; }' : ''}${o.wnetrze ? ' reflectedLight.directDiffuse *= 0.; reflectedLight.directSpecular *= 0.;' : ''}`);
+      .replace('#include <lights_fragment_begin>', SWIATLA).replace('#include <aomap_fragment>', `{ float nk = mix(1., niecka(vSwiat, normalize(vNorm) * (gl_FrontFacing ? 1. : -1.)), uNoc); reflectedLight.indirectDiffuse *= vAo * nk; nk *= mix(1., smoothstep(60., 46., odNiecki(vSwiat)), uNoc); reflectedLight.directDiffuse *= nk; reflectedLight.directSpecular *= nk; reflectedLight.indirectSpecular *= mix(1., nk, .6); } reflectedLight.indirectSpecular *= mix(vAo * vAo, vAo, .3);${o.cien ? ' { float ch = mix(cienHal(vSwiat)' + (o.trening ? ' * (vNorm.y > .9 && vSwiat.y < .3 ? cienBand(vSwiat) : 1.)' : '') + ', 1., uNoc); reflectedLight.directDiffuse *= ch; reflectedLight.directSpecular *= ch; }' : ''}${o.wnetrze ? ' reflectedLight.directDiffuse *= 0.; reflectedLight.directSpecular *= 0.;' : ''}`);
   };
   m.customProgramCacheKey = () => `sk-${o.klucz}-${o.budowa ? 1 : 0}${o.cien ? 'c' : ''}${o.trening ? 't' : ''}${o.ulica ? 'u' : ''}`;
   return m;
