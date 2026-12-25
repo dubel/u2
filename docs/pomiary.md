@@ -100,6 +100,17 @@ Punkt odniesienia 51.758950825 N, 19.426292 E; oś boiska obrócona o 130,88° o
 | Flagi na placu południowym | pięć masztów, płat 1,62 x 2,6 m; na przemian biało-czerwono-biała i biała z czerwoną przeplatanką | opis użytkownika, brak zdjęcia | kolejność, wielkość znaku i wymiary **przyjęte** |
 | Furtki boiska treningowego | południowa (dojście z kostki), wschodnia, północno-zachodnia | ortofotomapa, zdjęcia | istnienie średnia, **miejsce co do metra i otwarta południowa przyjęte** |
 | Małe bramki, manekiny i piłki na boisku treningowym | rodzaj ze zdjęć | | **rozstawienie zmyślone** |
+| Krzesełka: osobne oparcie i siedzisko, dwie rury z ocynku, składane siedzisko | oparcie ok. 0,46 × 0,33 m, wierzch na 0,84 m | zdjęcia Nowy Styl Sigma Sport i zdjęcie z trybuny | budowa wysoka, wymiary szacunek |
+| Rzeźba terenu wokół stadionu | siatka 5 m; pod stadionem, Atlas Areną i al. Unii wyrównana do płaszczyzny | numeryczny model terenu GUGiK, usługa punktowa | wysoka poza częścią wyrównaną; nasyp kolejowy wygładzony |
+| Tory, perony, wiadukty, jezdnie i ścieżki przy dworcu Łódź Kaliska | | OpenStreetMap, ortofotomapa | przebieg wysoka, szerokości i przekroje szacunek |
+| Bramki trakcyjne | miejsca z ortofotomapy, cztery ostatnie przybliżone | ortofotomapa | miejsce dobra, budowa szacunek |
+| Budynek dworca, pawilon przy al. Unii 2, mur oporowy, wiaty | | OpenStreetMap, zdjęcia, Street View | obrys dobra, wysokości i podział okien szacunek |
+| Pociągi na torach | trzy składy | | **przyjęte** |
+| Latarnie uliczne, zasięg i barwa światła | 130 sztuk, światło sodowe | barwa: zdjęcie nocne z drona | barwa dobra, **rozstaw przyjęty** |
+| Maszty na parkingu P1 | osiem, 12 m | zdjęcia | istnienie dobra, **rozstaw i wysokość przybliżone** |
+| Nocny dach z góry | prawie czarny, jasny tylko od spodu | zdjęcie nocne z drona | wysoka |
+| Miasto w tle | 6868 brył do 6,5 km, latarnie arterii | OpenStreetMap | położenie dobra, brak wysokości zastąpiony typową; **okna i latarnie osiedlowe umowne** |
+| Gwiazdy | niebo nad Łodzią 22.04.2022, 21:30 | katalog Hipparcos | wysoka; w rzeczywistości łuna miasta gasi więcej gwiazd |
 
 ## Rozbieżności i braki
 
@@ -107,5 +118,5 @@ Punkt odniesienia 51.758950825 N, 19.426292 E; oś boiska obrócona o 130,88° o
   program funkcjonalno-użytkowy: Sweco 2018, przetarg ZIM-DZ.2620.3.2019. Dokumentację można uzyskać z Zarządu Inwestycji
   Miejskich w trybie dostępu do informacji publicznej.
 - Publikowana „szerokość do krawędzi dachu 119,84 m” nie zgadza się z ortofotomapą (ok. 160 m). Model trzyma się ortofotomapy.
-- Usługa WCS GUGiK (NMPT, NMT) zwróciła dla tego arkusza same zera, więc wysokości nie są potwierdzone LIDAR-em.
+- Usługa WCS GUGiK (NMPT, NMT) zwróciła dla tego arkusza same zera, więc wysokości budynków nie są potwierdzone LIDAR-em. Rzeźba terenu pochodzi z osobnej usługi punktowej GUGiK.
 - Lampy, auta, drzewa przy placu i wysokości części budynków są przybliżone.

@@ -129,6 +129,11 @@ export function szyldyBram() {
     g.fillStyle = '#1d3f9b'; g.fillRect(768, y, 256, 256); g.fillStyle = '#fff'; g.font = `800 66px ${FONT}`; g.fillText('WJAZD', 896, y + 66, 220); g.font = `800 130px ${FONT}`; g.fillText(`${n}`, 896, y + 168); });
   return tex(c);
 }
+/** napisy dworca: górna połowa niebieski „Łódź Kaliska” ze znakiem PKP na elewacji z miedzi, dolna biały napis na granatowej tablicy pawilonu */
+export function szyldyDworca() {
+  const [c, g] = plotno(1024, 256); g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = '#2f5fd0'; g.beginPath(); g.moveTo(34, 18); g.lineTo(216, 18); g.lineTo(244, 64); g.lineTo(216, 110); g.lineTo(34, 110); g.lineTo(6, 64); g.fill();
+  g.font = `800 82px ${FONT}`; g.fillText('Łódź Kaliska', 280, 66, 730); g.fillStyle = '#fff'; g.font = `800 70px ${FONT}`; g.fillText('PKP', 44, 67, 160); g.textAlign = 'center'; g.font = `800 92px ${FONT}`; g.fillText('ŁÓDŹ KALISKA', 512, 196, 960); return tex(c);
+}
 /** znak na bandach boiska treningowego: gwiazdka, herb w kole i „ŁKS Łódź” (kształty liter odrysowane ze zdjęcia, bez czcionki); liczy się tylko alfa.
  *  Jednostka: 1/100 wysokości wersalika; pole 6,2 x 1,55 m, znak 836 jednostek = 6 m */
 export function bandaTreningowa() {

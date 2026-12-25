@@ -9,6 +9,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "model": "blender -b --python-exit-code 1 --python tools/build_stadion.py && npm run model:optimize",
+    "model:okolica": "blender -b --python-exit-code 1 --python tools/build_okolica.py && gltf-transform meshopt build/okolica.raw.glb public/assets/okolica.glb --level high --quantize-position 16",
     "model:optimize": "gltf-transform meshopt build/stadion.raw.glb public/assets/stadion.glb --level high",
     "shots": "node tools/shots.mjs"
   },

@@ -17,6 +17,8 @@ export const FILM: Ujecie[] = [
   { a: [20, 118, 40], b: [-10, 74, 16], la: [0, 0, -4], lb: [0, 0, 0], t: 7, f: [58, 58] }
 ];
 export class Kamera {
+  /** wysokość gruntu poza bryłami kolizji */
+  teren: (x: number, z: number) => number = () => 0;
   tryb: Tryb = 'film'; readonly orbita: OrbitControls; readonly pad = new Pad(); private uj = 0; private t = 0; private yaw = 0; private pitch = 0; private klaw = new Set<string>(); private vy = 0; private bvh: MeshBVH; private lot: { p0: THREE.Vector3; p1: THREE.Vector3; q0: THREE.Quaternion; q1: THREE.Quaternion; t: number; koniec: () => void } | null = null;
   sciemnij: (v: number) => void = () => {}; zmiana: (t: Tryb) => void = () => {};
   constructor(readonly cam: THREE.PerspectiveCamera, el: HTMLElement, kolizje: THREE.Mesh[]) {
@@ -76,7 +78,7 @@ export class Kamera {
     const k = (a: string, b: string) => (this.klaw.has(a) || this.klaw.has(b) ? 1 : 0), f = THREE.MathUtils.clamp(k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown') + P.move.y, -1, 1), r = THREE.MathUtils.clamp(k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + P.move.x, -1, 1), v = this.klaw.has('ShiftLeft') || P.sprint > .3 ? 11 : 4.2;
     const p = this.cam.position, d = new THREE.Vector3(-Math.sin(this.yaw) * f + Math.cos(this.yaw) * r, 0, -Math.cos(this.yaw) * f - Math.sin(this.yaw) * r); if (d.lengthSq() > 1) d.normalize(); const EYE = 1.68;
     for (const os of ['x', 'z'] as const) { const s = d[os] * v * dt; if (!s) continue; const kier = new THREE.Vector3(); kier[os] = Math.sign(s); if ([.62, 1.35].every((h) => this.promien(new THREE.Vector3(p.x, p.y - EYE + h, p.z), kier, Math.abs(s) + .32) === null)) p[os] += s; }
-    const w = this.promien(new THREE.Vector3(p.x, p.y - EYE + .75, p.z), new THREE.Vector3(0, -1, 0), 60), grunt = Math.max(0, w === null ? 0 : p.y - EYE + .75 - w) + EYE;   // stopień do 0,75 m
+    const w = this.promien(new THREE.Vector3(p.x, p.y - EYE + .75, p.z), new THREE.Vector3(0, -1, 0), 60), grunt = Math.max(this.teren(p.x, p.z), w === null ? -99 : p.y - EYE + .75 - w) + EYE;   // stopień do 0,75 m
     if (p.y > grunt + .02) { this.vy -= 14 * dt; p.y = Math.max(grunt, p.y + this.vy * dt); if (p.y === grunt) this.vy = 0; } else { p.y += (grunt - p.y) * Math.min(1, dt * 14); this.vy = 0; if ((this.klaw.has('Space') || P.pressed(BTN.A))) { this.vy = 4.4; p.y += .05; } }
   }
 }

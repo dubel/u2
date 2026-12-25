@@ -10,6 +10,7 @@ npm install
 npm run dev              # http://localhost:3050
 npm run build            # dist/
 npm run model            # Blender: public/assets/stadion.glb, krzeselka.bin, stadion.json
+npm run model:okolica    # Blender: dworzec, tory, wiadukty, ulice (public/assets/okolica.glb)
 node tools/test.mjs      # test interakcji i czas GPU na dist/
 node tools/trasy.mjs     # drożność tras od kołowrotów do krzesełek
 node tools/wybor.mjs     # panel wyboru miejsca: plan, listy, telefon
